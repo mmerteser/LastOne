@@ -82,7 +82,7 @@ Her kilometre taşında: tarih, ne yapıldı, ölçülen rakamlar, yapay zekân�
   arıza düğmeleri, emniyet stoğu anahtarı, olay günlüğü, aşama başına "ne oldu" açıklaması (simülasyonun kendi
   sayılarıyla), aşama karşılaştırma tablosu (40 farklı senaryonun ortalamasıyla), emniyet stoğu çalışması.
 - Açılışta hazır simülasyon (aşama 0, arızasız) son haliyle görünüyor: ilk saniyede "10 fazla satış".
-- Kayıttan oynatma: kayıtlar `runs/` altından, base href'e göre göreli yükleniyor; canlı modda aynı arayüz SignalR'a
+- Tekrar oynatma: kayıtlar `runs/` altından, base href'e göre göreli yükleniyor; canlı modda aynı arayüz SignalR'a
   bağlanıyor (SignalR istemcisi yalnız canlı modda indirilen ayrı bir parça).
 - Erişilebilirlik: tek `h1`, doğal radyo düğmeleri ve anahtar, görünür odak, içeriğe geç bağlantısı, düğüm durumları
   ekran okuyucu için ayrıca liste, simülasyon sonu `aria-live` ile duyuruluyor. `prefers-reduced-motion`'da akan noktalar
@@ -197,6 +197,7 @@ Her kilometre taşında: tarih, ne yapıldı, ölçülen rakamlar, yapay zekân�
   kullanıyor, "sürüm" daha çok yazılım sürümü için; "kullanılabilir" yerine "satılabilir", çünkü e-ticarette stok
   böyle okunuyor; "Gecikme" arızası "Ağ yavaşlar" oldu, çünkü sayaçlardaki "gecikme" ölçüsüyle karışıyordu;
   "Sona atla" → "Sonuca geç".
+- "Tekrar oynatma" bilerek değişmedi: önerilen "Kayıttan oynatma"yı Mert geri çevirdi, mod adı aynı kaldı.
 - Mesaj kuyruğu düğümündeki "kaybolan bildirim" satırı uzadığı için masaüstünde kutu genişletildi, dar ekranda iki
   satıra bölündü. Ekran görüntüleri yenilendi; ADR 0006'nın dosya adı `0006-emniyet-stogu.md` oldu.
 

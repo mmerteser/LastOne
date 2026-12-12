@@ -1,6 +1,6 @@
 # Kayıt biçimi (`lastone.run/1`)
 
-Bir simülasyonun kaydı tek bir JSON belgesidir. Kayıttan oynatma modu bu belgeleri `runs/` klasöründen indirip oynatır; canlı
+Bir simülasyonun kaydı tek bir JSON belgesidir. Tekrar oynatma modu bu belgeleri `runs/` klasöründen indirip oynatır; canlı
 modda sunucu aynı olayları SignalR ile parça parça yollar ve simülasyon bitince kaydın tamamı `GET /api/runs/{runId}`
 adresinden indirilebilir. Makinenin okuyacağı şema: [`schema/lastone.run.schema.json`](schema/lastone.run.schema.json).
 

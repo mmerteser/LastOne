@@ -203,7 +203,7 @@ export const tr: Texts = {
     skip: 'İçeriğe geç',
   },
   mode: {
-    replay: 'Kayıttan oynatma',
+    replay: 'Tekrar oynatma',
     live: 'Canlı',
     replayHint: 'Kayıtlı simülasyonlar oynatılıyor; sunucu yok.',
     liveHint: 'Simülasyonlar sunucuda şimdi hesaplanıyor.',

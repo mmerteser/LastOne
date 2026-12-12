@@ -13,7 +13,7 @@ test('opens with a ready run so the value is visible at once', async ({ page }) 
   await expect(page.getByTestId('oversell')).toHaveText('10');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('LastOne');
-  await expect(page.getByText('Kayıttan oynatma').first()).toBeVisible();
+  await expect(page.getByText('Tekrar oynatma').first()).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
 });
 

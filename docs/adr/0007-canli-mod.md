@@ -17,7 +17,7 @@ herkese açık bir sunucuda da makul kaynakla çalışması gerekir.
 - **Aynı anda tek simülasyon.** İkinci istek `409` alır. Simülasyon başlatma HTTP'dedir, hub yalnız iter: böylece hız sınırı
   (istemci adresi başına dakikada 12 başlatma, 60 okuma) ASP.NET Core'un kendi `RateLimiter`'ıyla uygulanır.
 - Son 20 kayıt bellekte tutulur ve indirilebilir; karşılaştırma sonuçları girdilerine göre önbelleğe alınır (en çok 500).
-- Kayıttan oynatma modundaki oynatıcı aynı hızlandırma ve atlama kurallarını TypeScript'te uygular.
+- Tekrar oynatma modundaki oynatıcı aynı hızlandırma ve atlama kurallarını TypeScript'te uygular.
 
 ## Sonuçlar
 

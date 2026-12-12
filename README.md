@@ -143,7 +143,7 @@ flowchart TB
     S[LastOne.Simulation<br/>sanal saat, senaryo numarası, pazaryerleri,<br/>Merkez, mesaj kuyruğu, arızalar, kayıt]
     I[LastOne.Infrastructure<br/>EfMerkezStore SQLite/PostgreSQL,<br/>RabbitMqTransport]
     API[LastOne.Api<br/>simülasyon başlatma, SignalR, karşılaştırma,<br/>gerçek altyapı ve webhook]
-    W[web: Angular<br/>kayıttan oynatma ve canlı mod]
+    W[web: Angular<br/>tekrar oynatma ve canlı mod]
     REC[tools/LastOne.Recorder<br/>50 kayıt ve ölçüm tabloları]
     D --> A --> S
     A --> I
@@ -165,7 +165,7 @@ flowchart TB
 
 Gerekenler: .NET 10 SDK, Node.js 22.
 
-**Kayıttan oynatma (statik, sunucusuz).** İlk yayın budur; bir alt yolda da çalışır.
+**Tekrar oynatma (statik, sunucusuz).** İlk yayın budur; bir alt yolda da çalışır.
 
 ```bash
 cd web
