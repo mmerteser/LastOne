@@ -7,6 +7,7 @@
     <Project Path="src/LastOne.Simulation/LastOne.Simulation.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/LastOne.Api.Tests/LastOne.Api.Tests.csproj" />
     <Project Path="tests/LastOne.IntegrationTests/LastOne.IntegrationTests.csproj" />
     <Project Path="tests/LastOne.Tests/LastOne.Tests.csproj" />
   </Folder>

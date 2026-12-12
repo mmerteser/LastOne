@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lastone.run/1",
+  "title": "LastOne run recording",
+  "type": "object",
+  "required": ["schema", "scenario", "metrics", "events"],
+  "properties": {
+    "schema": { "const": "lastone.run/1" },
+    "scenario": {
+      "type": "object",
+      "required": ["seed", "initialStock", "customers", "burstWindowMs", "layers", "safetyStock", "fault"],
+      "properties": {
+        "seed": { "type": "integer" },
+        "initialStock": { "type": "integer", "minimum": 0 },
+        "customers": { "type": "integer", "minimum": 1 },
+        "burstWindowMs": { "type": "integer", "minimum": 1 },
+        "layers": {
+          "type": "object",
+          "required": ["stockEvents", "centralReservation", "outbox", "inbox"],
+          "properties": {
+            "stockEvents": { "type": "boolean" },
+            "centralReservation": { "type": "boolean" },
+            "outbox": { "type": "boolean" },
+            "inbox": { "type": "boolean" },
+            "level": { "type": "integer", "minimum": 0, "maximum": 4 }
+          }
+        },
+        "safetyStock": { "type": "integer", "minimum": 0 },
+        "fault": { "enum": ["none", "brokerDown", "duplicate", "delay", "consumerCrash"] },
+        "optimisticConcurrency": { "type": "boolean" },
+        "marketplaceWeights": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 },
+        "timing": { "type": "object" },
+        "faults": { "type": "object" }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": ["customers", "turnedAway", "placed", "confirmed", "rejected", "cancelled", "unanswered", "oversell",
+        "missedSales", "averageLatencyMs", "maxLatencyMs", "lostEvents", "duplicateDeliveries", "conflicts",
+        "duplicatesSkipped", "doubleTakes", "durationMs"],
+      "additionalProperties": { "type": "integer" }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["t", "k"],
+        "additionalProperties": false,
+        "properties": {
+          "t": { "type": "integer", "minimum": 0 },
+          "k": {
+            "enum": ["order.turnedAway", "order.placed", "order.confirmed", "order.rejected", "order.cancelled",
+              "order.unanswered", "http.sent", "http.received", "http.refused", "http.timeout", "merkez.committed",
+              "merkez.conflict", "merkez.duplicate", "merkez.crashed", "merkez.restarted", "outbox.stored",
+              "bus.published", "bus.lost", "bus.delivered", "broker.down", "broker.up", "mp.stock"]
+          },
+          "m": { "enum": ["carsi", "bedesten", "pasaj"] },
+          "o": { "type": "integer", "minimum": 1 },
+          "id": { "type": "integer", "minimum": 1 },
+          "mk": { "enum": ["bookSale", "reserve", "saleBooked", "saleUnfulfillable", "stockReserved",
+            "reservationRejected", "stockChanged"] },
+          "a": { "type": "integer" },
+          "r": { "type": "integer" },
+          "v": { "type": "integer" },
+          "s": { "type": "integer" },
+          "c": { "type": "integer" },
+          "n": { "enum": ["timeout", "outOfStock", "retry", "poll", "event", "direct", "outbox"] },
+          "d": { "const": true }
+        }
+      }
+    }
+  }
+}

@@ -46,3 +46,27 @@ Her kilometre taşında: tarih, ne yapıldı, ölçülen rakamlar, yapay zekân�
     için yayılmış talep ölçüsü eklendi (ADR 0006).
   - Taşıyıcı kesintisi 150. ms'de başlayınca çoğu rezervasyon kesintiden önce bitiyordu; 60. ms'ye çekildi.
   - .NET 10 SDK'da xUnit v3 için `global.json`'da Microsoft.Testing.Platform seçmek gerekti.
+
+## 2026-12-12 · Kilometre taşı 2: canlı API
+
+**Ne yapıldı**
+
+- `LastOne.Api`: `POST /api/runs` (doğrulama, aynı anda tek koşu, hız sınırı), `GET /api/runs/{id}` (kaydı indir),
+  `GET /api/runs/current`, `GET /api/runs/compare` (beş katman yan yana), `GET /api/stats`, SignalR hub'ı
+  `/hubs/runs`.
+- `Pacer`: kaydı seçilen hızda parçalara böler, sessiz aralıkları atlar ve duyurur.
+- Kayıt biçimi belgelendi (`docs/kayit-semasi.md`) ve JSON Schema'sı yazıldı; bir test, kodda tanımlı her olay türünün
+  belgede ve şemada olduğunu denetliyor. ADR 0007.
+
+**Ölçülenler**
+
+- 60 test (47 çekirdek, 2 kayıt biçimi, 11 API), 1,9 sn. API testi gerçek bir SignalR istemcisiyle canlı akışı alıyor
+  ve olayların `ScenarioRunner.Run` ile birebir aynı olduğunu doğruluyor.
+- Bellek (Release, yerel): boşta 70,6 MB çalışma kümesi, 40 canlı koşudan sonra 91 MB, 20 karşılaştırmadan sonra
+  97,8 MB; yönetilen yığın 2,4 → 6,3 MB.
+
+**Yapay zekâ nerede hızlandırdı, nerede düzeltme gerekti**
+
+- Hızlandırdı: uç noktalar, hub ve testler tek seferde yazıldı.
+- Düzeltme gerekti: minimal API sorgu dizesindeki enum'u (`fault=brokerDown`) büyük-küçük harfe duyarlı bağlıyordu;
+  test yakaladı, ayrıştırma elle yapıldı ve sayısal değerler (`fault=7`) de reddedildi.

@@ -8,3 +8,4 @@
 | [0004](0004-depolama.md) | Simülasyon bellek-içi depo, gerçek hat SQLite ya da PostgreSQL kullanır |
 | [0005](0005-olculer.md) | Ölçülerin tanımı |
 | [0006](0006-guvenlik-stogu.md) | Güvenlik stoğu iki talep biçiminde ölçülür |
+| [0007](0007-canli-mod.md) | Canlı mod: önce hesapla, sonra ölçülü hızda oynat; aynı anda tek koşu |
