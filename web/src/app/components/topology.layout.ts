@@ -38,7 +38,7 @@ export function wideLayout(): Layout {
   const mp = (y: number): Box => ({ x: 16, y, w: 214, h: 104 });
   const marketplaces = { carsi: mp(16), bedesten: mp(148), pasaj: mp(280) };
   const merkez: Box = { x: 690, y: 92, w: 214, h: 216 };
-  const broker: Box = { x: 382, y: 290, w: 156, h: 94 };
+  const broker: Box = { x: 368, y: 290, w: 184, h: 94 };
   const right = (b: Box, dy: number): Point => ({ x: b.x + b.w, y: b.y + b.h / 2 + dy });
   return {
     width: 920,

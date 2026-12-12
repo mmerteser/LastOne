@@ -40,6 +40,9 @@ export interface Texts {
     rejected: string;
     turnedAway: string;
     lost: string;
+    /** The same label split in two lines for narrow boxes. */
+    lostTop: string;
+    lostBottom: string;
     conflicts: string;
     skipped: string;
     outbox: string;
@@ -107,16 +110,16 @@ const messageNames: Record<MessageKind, string> = {
   bookSale: 'satış bildirimi',
   reserve: 'rezervasyon isteği',
   saleBooked: '“satış kaydedildi”',
-  saleUnfulfillable: '“karşılanamaz”',
+  saleUnfulfillable: '“karşılanamıyor”',
   stockReserved: '“rezerve edildi”',
   reservationRejected: '“stok yok”',
-  stockChanged: 'stok değişti',
+  stockChanged: 'stok güncellemesi',
 };
 
 const infraNames: Record<string, string> = {
   sqlite: 'SQLite',
   postgres: 'PostgreSQL',
-  memory: 'bellek-içi',
+  memory: 'bellek içi kuyruk',
   rabbitmq: 'RabbitMQ',
 };
 
@@ -125,65 +128,66 @@ const order = (e: TraceEvent) => `#${e.o}`;
 const msg = (e: TraceEvent) => (e.mk ? messageNames[e.mk] : 'mesaj');
 
 const eventTexts: Record<EventKind, (e: TraceEvent) => string> = {
-  'order.turnedAway': (e) => `${mp(e)}: ${order(e)} stoğu 0 gördü, gitti`,
-  'order.placed': (e) => `${mp(e)}: ${order(e)} siparişi alındı, gösterilen stok ${e.s}`,
+  'order.turnedAway': (e) => `${mp(e)}: ${order(e)} stoğu 0 gördü, vazgeçti`,
+  'order.placed': (e) => `${mp(e)}: ${order(e)} siparişi alındı, görünen stok ${e.s}`,
   'order.confirmed': (e) => `${mp(e)}: ${order(e)} müşteriye “satıldı” dendi`,
-  'order.rejected': (e) => `${mp(e)}: ${order(e)} için “stok yok” dendi`,
+  'order.rejected': (e) => `${mp(e)}: ${order(e)} için müşteriye “stok yok” dendi`,
   'order.cancelled': (e) =>
-    `${mp(e)}: ${order(e)} iptal edildi (${e.n === 'timeout' ? 'karar hiç gelmedi' : 'Merkez karşılayamadı'})`,
-  'order.unanswered': (e) => `${mp(e)}: ${order(e)} için Merkez'den ses çıkmadı`,
+    `${mp(e)}: ${order(e)} iptal edildi (${e.n === 'timeout' ? 'Merkez’den yanıt gelmedi' : 'Merkez karşılayamadı'})`,
+  'order.unanswered': (e) => `${mp(e)}: ${order(e)} için Merkez’den hiç yanıt gelmedi`,
   'http.sent': (e) =>
-    `${mp(e)} → Merkez: ${order(e)} ${msg(e)}${e.n === 'retry' ? ', yeniden deneme' : ''}${e.d ? ', kopya' : ''}`,
+    `${mp(e)} → Merkez: ${order(e)} ${msg(e)}${e.n === 'retry' ? ', yeniden gönderim' : ''}${e.d ? ', mükerrer' : ''}`,
   'http.received': (e) => `Merkez: ${order(e)} ${msg(e)} geldi`,
   'http.refused': (e) => `Merkez kapalı: ${mp(e)} ${order(e)} isteği geri döndü`,
   'http.timeout': (e) => `${mp(e)}: ${order(e)} için yanıt gelmedi, yeniden gönderilecek`,
-  'merkez.committed': (e) =>
-    `Merkez yazdı: ${order(e)} ${msg(e)} · kullanılabilir ${e.a}, sürüm ${e.v}`,
-  'merkez.conflict': (e) => `Merkez: ${order(e)} sürüm ${e.v} çakıştı, yeniden okunuyor`,
-  'merkez.duplicate': (e) => `Merkez: ${order(e)} tekrarı tanındı, atlandı`,
-  'merkez.crashed': () => 'Merkez yazdıktan hemen sonra çöktü',
-  'merkez.restarted': () => 'Merkez yeniden ayağa kalktı',
-  'outbox.stored': (e) => `Outbox: ${e.c} olay stokla aynı işlemde yazıldı`,
+  'merkez.committed': (e) => `Merkez kaydetti: ${order(e)} ${msg(e)} · satılabilir ${e.a}, versiyon ${e.v}`,
+  'merkez.conflict': (e) => `Merkez: ${order(e)} versiyon ${e.v} çakıştı, stok yeniden okunuyor`,
+  'merkez.duplicate': (e) => `Merkez: ${order(e)} mükerrer mesaj tanındı, atlandı`,
+  'merkez.crashed': () => 'Merkez kaydettikten hemen sonra çöktü',
+  'merkez.restarted': () => 'Merkez yeniden açıldı',
+  'outbox.stored': (e) => `Outbox: ${e.c} bildirim stokla aynı işlemde kaydedildi`,
   'bus.published': (e) =>
-    `Taşıyıcıya verildi: ${msg(e)}${e.m ? ` → ${mp(e)}` : ' → herkese'}${e.n === 'outbox' ? ' (outbox)' : ''}`,
-  'bus.lost': (e) => `Taşıyıcı kapalı: ${msg(e)}${e.o ? ` (${order(e)})` : ''} kayboldu`,
-  'bus.delivered': (e) => `${mp(e)}: ${msg(e)}${e.o ? ` (${order(e)})` : ''} ulaştı${e.d ? ', kopya' : ''}`,
-  'broker.down': () => 'Taşıyıcı durdu',
-  'broker.up': () => 'Taşıyıcı geri geldi',
-  'mp.stock': (e) => `${mp(e)}: gösterilen stok ${e.s} (${e.n === 'poll' ? 'çekerek' : 'olayla'})`,
+    `Kuyruğa eklendi: ${msg(e)}${e.m ? ` → ${mp(e)}` : ' → tüm pazaryerleri'}${e.n === 'outbox' ? ' (outbox’tan)' : ''}`,
+  'bus.lost': (e) => `Mesaj kuyruğu kapalı: ${msg(e)}${e.o ? ` (${order(e)})` : ''} kayboldu`,
+  'bus.delivered': (e) => `${mp(e)}: ${msg(e)}${e.o ? ` (${order(e)})` : ''} ulaştı${e.d ? ', mükerrer' : ''}`,
+  'broker.down': () => 'Mesaj kuyruğu durdu',
+  'broker.up': () => 'Mesaj kuyruğu yeniden çalışıyor',
+  'mp.stock': (e) => `${mp(e)}: görünen stok ${e.s} (${e.n === 'poll' ? 'stok sorgusuyla' : 'anlık bildirimle'})`,
 };
 
-const layerStory: Record<Level, (m: RunMetrics, s: Scenario) => string> = {
+const stageStory: Record<Level, (m: RunMetrics, s: Scenario) => string> = {
   0: (m, s) =>
-    `Pazaryerleri Merkez'in stoğunu ${fmt.ms(s.timing.pollIntervalMs)} arayla çekip kendi sayaçlarından sattı; ` +
-    `Merkez siparişleri sonradan öğrendi. ${m.confirmed} müşteriye “satıldı” dendi, rafta ${s.initialStock} birim vardı.`,
+    `Pazaryerleri Merkez’in stoğunu ${fmt.ms(s.timing.pollIntervalMs)}’de bir sorgulayıp kendi sayaçlarından sattı; ` +
+    `Merkez siparişleri sonradan öğrendi. ${m.confirmed} müşteriye “satıldı” dendi, stokta ${s.initialStock} adet vardı.`,
   1: (m) =>
-    `Merkez her stok değişikliğini olay olarak yayınladı; pazaryerleri sayaçlarını milisaniyeler içinde düzeltti. ` +
-    `Ama olay yoldayken satış sürdü, geç gelen eski stok da satışı yeniden açtı: ${m.confirmed} onay.`,
+    `Merkez stok her değiştiğinde pazaryerlerine anında bildirim gönderdi; pazaryerleri sayaçlarını milisaniyeler ` +
+    `içinde düzeltti. Ama bildirim yoldayken satış sürdü, geç gelen eski stok bilgisi de satışı yeniden açtı: ` +
+    `${m.confirmed} onay.`,
   2: (m) =>
-    `Pazaryerleri onaydan önce Merkez'den birim ayırttı; aynı anda gelen istekleri sürüm denetimi sıraya koydu ` +
-    `(${m.conflicts} çakışma yeniden denendi). Ama olay, rezervasyondan sonra ayrı bir adımda yayınlanıyor: ` +
-    `${m.lostEvents} olay kayboldu.`,
+    `Pazaryerleri siparişi onaylamadan önce Merkez’de stok ayırttı; aynı anda gelen istekleri versiyon kontrolü ` +
+    `sıraya koydu (${m.conflicts} çakışma yeniden denendi). Ama bildirim, rezervasyondan sonra ayrı bir adımda ` +
+    `gönderiliyor: ${m.lostEvents} bildirim kayboldu.`,
   3: (m) =>
-    `Olaylar rezervasyonla aynı işlemde outbox'a yazıldı ve taşıyıcı hazır olunca gönderildi: ${m.lostEvents} kayıp olay. ` +
-    `Ama tekrar gelen mesaj aynı siparişe ikinci birim ayırabilir: ${m.doubleTakes} çift düşüm.`,
+    `Bildirimler rezervasyonla aynı işlemde outbox tablosuna yazıldı ve mesaj kuyruğu hazır olunca gönderildi: ` +
+    `${m.lostEvents} bildirim kayboldu. Ama aynı mesaj iki kez gelirse aynı sipariş için stok iki kez düşebilir: ` +
+    `${m.doubleTakes} mükerrer stok düşümü.`,
   4: (m) =>
-    `Merkez işlediği mesaj kimliklerini aynı işlemde sakladı ve tekrarları atladı (${m.duplicatesSkipped} tekrar). ` +
-    `Outbox ile birlikte hiçbir olay kaybolmadı, hiçbir birim iki kez düşmedi.`,
+    `Merkez işlediği her mesajı aynı işlemde inbox tablosuna kaydetti ve mükerrer gelenleri atladı ` +
+    `(${m.duplicatesSkipped} mükerrer mesaj). Outbox ile birlikte hiçbir bildirim kaybolmadı, hiçbir stok iki kez düşmedi.`,
 };
 
 const faultShort = (fault: FaultKey, s: Scenario): string => {
   switch (fault) {
     case 'none':
-      return 'Her şey yolunda; yalnız ani yük var.';
+      return 'Her şey yolunda; yalnız ani talep var.';
     case 'brokerDown':
-      return `Taşıyıcı ${fmt.ms(s.faults.brokerDownAtMs)} sonra durur, ${fmt.ms(s.faults.brokerDownForMs)} kapalı kalır.`;
+      return `Mesaj kuyruğu ${fmt.ms(s.faults.brokerDownAtMs)} sonra durur, ${fmt.ms(s.faults.brokerDownForMs)} kapalı kalır.`;
     case 'duplicate':
-      return `Webhook'ların ve teslimlerin yüzde ${Math.round(s.faults.duplicateChance * 100)}'i iki kez gelir.`;
+      return `Siparişlerin ve bildirimlerin yüzde ${Math.round(s.faults.duplicateChance * 100)}’i iki kez gelir.`;
     case 'delay':
-      return 'Her ağ adımı 0,8–2,5 sn yavaşlar; bazı istekler zaman aşımına uğrar ve yeniden gönderilir.';
+      return 'Ağdaki her adım 0,8–2,5 sn yavaşlar; bazı istekler zaman aşımına uğrar ve yeniden gönderilir.';
     case 'consumerCrash':
-      return `Merkez iki kez, yazdıktan hemen sonra çöker; ${fmt.ms(s.faults.restartMs)} sonra döner.`;
+      return `Merkez iki kez, kaydettikten hemen sonra çöker; ${fmt.ms(s.faults.restartMs)} sonra yeniden açılır.`;
   }
 };
 
@@ -191,85 +195,88 @@ export const tr: Texts = {
   lang: 'tr',
   app: {
     title: 'LastOne',
-    tagline: 'Son ürünü kime sattınız?',
+    tagline: 'Son ürünü kime sattın?',
     lead:
-      'Aynı ürün üç pazaryerinde satılıyor, stok merkezde: 5 adet. 100 müşteri aynı anda gelince kaç kişiye ' +
-      '“satıldı” denir? Kalıpları tek tek açın, fazla satışın nasıl sıfıra indiğini ve her kalıbın neyi çözmediğini görün.',
+      'Aynı ürün üç pazaryerinde satılıyor, stok Merkez’de (ERP): 5 adet. 100 müşteri aynı anda sipariş verince kaç ' +
+      'kişiye “satıldı” denir? Yöntemleri sırayla aç; fazla satışın nasıl sıfıra indiğini ve her yöntemin neyi ' +
+      'çözmediğini gör.',
     skip: 'İçeriğe geç',
   },
   mode: {
-    replay: 'Tekrar oynatma',
+    replay: 'Kayıttan oynatma',
     live: 'Canlı',
-    replayHint: 'Kaydedilmiş koşular oynatılıyor; sunucu yok.',
-    liveHint: 'Koşular sunucuda şimdi hesaplanıp akıyor.',
+    replayHint: 'Kayıtlı simülasyonlar oynatılıyor; sunucu yok.',
+    liveHint: 'Simülasyonlar sunucuda şimdi hesaplanıyor.',
   },
   theme: { toDark: 'Koyu temaya geç', toLight: 'Açık temaya geç' },
-  names: { marketplaces: mpNames, merkez: 'Merkez', broker: 'Taşıyıcı' },
+  names: { marketplaces: mpNames, merkez: 'Merkez', broker: 'Mesaj kuyruğu' },
   layers: {
-    legend: 'Katman',
+    legend: 'Aşama',
     names: {
-      0: 'Saf senkron',
-      1: 'Olayla stok yayını',
-      2: 'Merkezi rezervasyon',
-      3: 'Transactional outbox',
-      4: 'Idempotent tüketici',
+      0: 'Aralıklı stok eşitleme',
+      1: 'Anlık stok bildirimi',
+      2: 'Satıştan önce rezervasyon',
+      3: 'Outbox',
+      4: 'Mükerrer mesaj kontrolü (inbox)',
     },
     short: {
-      0: 'Stok aralıklarla çekilir, satış önbellekten.',
-      1: 'Stok değişince Merkez olay yayınlar.',
-      2: 'Onaydan önce Merkez’de sürümlü rezervasyon.',
-      3: 'Olay, rezervasyonla aynı işlemde yazılır.',
-      4: 'Tekrar gelen mesaj stoğu iki kez düşürmez.',
+      0: 'Pazaryerleri stoğu birkaç saniyede bir sorgular, aradaki satışları kendi sayacından yapar.',
+      1: 'Stok değişince Merkez pazaryerlerine anında bildirim gönderir.',
+      2: 'Pazaryeri siparişi onaylamadan önce Merkez’de stok ayırtır; aynı stoğa aynı anda yazmayı versiyon kontrolü engeller.',
+      3: 'Kayıt ve bildirim aynı veritabanı işleminde yazılır; bildirim kaybolmaz, gecikse de gider.',
+      4: 'Merkez işlediği mesajları kaydeder; aynı mesaj ikinci kez gelirse stoğu yeniden düşürmez.',
     },
   },
   safety: {
-    label: 'Güvenlik stoğu',
-    hint: (units) => `Pazaryerlerine ${units} birim eksik göster`,
+    label: 'Emniyet stoğu',
+    hint: (units) => `Pazaryerlerine stoğu ${units} adet az göster`,
   },
   faults: {
     legend: 'Arıza',
     names: {
       none: 'Arıza yok',
-      brokerDown: 'Taşıyıcı durur',
-      duplicate: 'Mesaj çoğalır',
-      delay: 'Gecikme',
-      consumerCrash: 'Tüketici çöker',
+      brokerDown: 'Mesaj kuyruğu durur',
+      duplicate: 'Mesajlar mükerrer gelir',
+      delay: 'Ağ yavaşlar',
+      consumerCrash: 'Merkez çöker',
     },
     short: faultShort,
   },
   controls: {
     run: (customers) => `${customers} eşzamanlı sipariş`,
-    running: 'Oynuyor…',
-    skipToEnd: 'Sona atla',
+    running: 'Oynatılıyor…',
+    skipToEnd: 'Sonuca geç',
     speed: 'Hız',
-    seed: 'Tohum',
-    busy: 'Sunucuda başka bir koşu oynuyor; bitince yeniden deneyin.',
-    failed: 'Koşu başlatılamadı.',
-    readyRun: 'Hazır koşu gösteriliyor. Oynatmak için düğmeye basın.',
+    seed: 'Senaryo numarası',
+    busy: 'Sunucuda başka bir simülasyon oynatılıyor; bitince yeniden dene.',
+    failed: 'Simülasyon başlatılamadı.',
+    readyRun: 'Hazır bir simülasyonun sonucu gösteriliyor. Baştan izlemek için düğmeye bas.',
   },
   metrics: {
     oversell: 'Fazla satış',
-    oversellHint: 'Müşteriye “satıldı” denen ama rafta olmayan ürün',
+    oversellHint: 'Müşteriye “satıldı” denen ama stokta olmayan ürün',
     cancelled: 'İptal edilen sipariş',
-    cancelledHint: 'Alınıp sonra iptal edilen: müşteri etkisi',
+    cancelledHint: 'Alınıp sonra iptal edilen sipariş: müşteriyi doğrudan etkiler',
     missed: 'Kaçan satış',
-    missedHint: 'Talep varken rafta kalan birim',
+    missedHint: 'Alıcı varken satılamadan stokta kalan ürün',
     avgLatency: 'Ortalama gecikme',
     maxLatency: 'En kötü gecikme',
-    latencyHint: 'Siparişten Merkez’in kararı ulaşana kadar (sanal süre)',
-    pending: 'koşu bitince',
+    latencyHint: 'Siparişten Merkez’in kararı pazaryerine ulaşana kadar (sanal süre)',
+    pending: 'simülasyon bitince',
     confirmed: 'onay',
     cancelledShort: 'iptal',
     rejected: 'ret',
-    turnedAway: 'dönen',
-    lost: 'kayıp olay',
+    turnedAway: 'vazgeçen',
+    lost: 'kaybolan bildirim',
+    lostTop: 'kaybolan',
+    lostBottom: 'bildirim',
     conflicts: 'çakışma',
-    skipped: 'atlanan tekrar',
-    outbox: 'outbox',
-    available: 'kullanılabilir',
+    skipped: 'atlanan mükerrer mesaj',
+    outbox: 'outbox’ta bekleyen',
+    available: 'satılabilir',
     reserved: 'rezerve',
-    version: 'sürüm',
-    shown: 'gösterilen',
+    version: 'versiyon',
+    shown: 'görünen stok',
   },
   topology: {
     heading: 'Servisler ve mesajlar',
@@ -277,90 +284,91 @@ export const tr: Texts = {
     down: 'durdu',
     crashed: 'çöktü',
     webhook: 'webhook',
-    events: 'olaylar',
-    poll: 'çekme',
+    events: 'bildirimler',
+    poll: 'stok sorgulama',
     figure:
-      'Solda üç pazaryeri, ortada taşıyıcı, sağda Merkez. Siparişler webhook ile doğrudan Merkez’e, Merkez’in olayları ' +
-      'taşıyıcı üzerinden pazaryerlerine gider.',
+      'Solda üç pazaryeri, ortada mesaj kuyruğu, sağda Merkez (ERP). Siparişler webhook ile, yani pazaryerinin ' +
+      'doğrudan HTTP çağrısıyla Merkez’e gelir; Merkez’in bildirimleri mesaj kuyruğu üzerinden pazaryerlerine gider.',
     legendMessage: 'mesaj',
-    legendLost: 'kayıp',
-    legendDuplicate: 'kopya',
+    legendLost: 'kaybolan',
+    legendDuplicate: 'mükerrer',
   },
   log: {
-    heading: 'Olay akışı',
+    heading: 'Olay günlüğü',
     stepsHeading: 'Adım adım özet',
-    empty: 'Henüz olay yok.',
-    skipped: (from, to) => `Sessiz aralık atlandı: ${fmt.clock(from)} → ${fmt.clock(to)}`,
+    empty: 'Henüz bir şey olmadı.',
+    skipped: (from, to) => `Bekleme süresi atlandı: ${fmt.clock(from)} → ${fmt.clock(to)}`,
   },
   story: {
     heading: 'Ne oldu?',
     text: (level, m, s) => {
-      const lines = [layerStory[level](m, s)];
+      const lines = [stageStory[level](m, s)];
       lines.push(
         m.oversell > 0
           ? `Sonuç: ${m.oversell} fazla satış, ${m.cancelled} iptal, ${m.missedSales} kaçan satış.`
           : `Sonuç: fazla satış yok; ${m.cancelled} iptal, ${m.missedSales} kaçan satış.`,
       );
       if (s.safetyStock > 0) {
-        lines.push(`Güvenlik stoğu açık: pazaryerleri ${s.safetyStock} birim eksik gördü.`);
+        lines.push(`Emniyet stoğu açık: pazaryerleri stoğu ${s.safetyStock} adet az gördü.`);
       }
       return lines;
     },
   },
   comparison: {
-    heading: 'Katmanlar yan yana',
+    heading: 'Aşamaları karşılaştır',
     lead: (seed, seeds) =>
-      `Aynı müşteriler, aynı arıza; yalnız katman değişiyor. Tohum ${seed}; parantez içinde ${seeds} tohumun ortalaması.`,
-    layer: 'Katman',
-    average: (seeds) => `${seeds} tohum ortalaması`,
+      `Aynı müşteriler, aynı arıza; yalnız aşama değişiyor. Senaryo ${seed}; parantez içinde ${seeds} farklı ` +
+      'senaryonun ortalaması.',
+    layer: 'Aşama',
+    average: (seeds) => `${seeds} farklı senaryonun ortalaması`,
     current: 'seçili',
     loading: 'Hesaplanıyor…',
   },
   study: {
-    heading: 'Güvenlik stoğu ne kazandırır, ne kaybettirir?',
+    heading: 'Emniyet stoğu ne kazandırır, ne kaybettirir?',
     lead: (seeds) =>
-      `İş tarafının kolay çözümü: pazaryerlerine stoğu eksik göstermek. ${seeds} tohumun ortalaması; ` +
-      'ani talep 1,5 sn, yayılmış talep 20 sn içinde gelen 100 müşteri.',
+      `İş tarafının kolay çözümü: pazaryerlerine stoğu olduğundan az göstermek. ${seeds} farklı senaryonun ortalaması; ` +
+      'ani talepte 100 müşteri 1,5 sn içinde, zamana yayılmış talepte 20 sn içinde gelir.',
     load: 'Talep',
     burst: 'ani',
-    spread: 'yayılmış',
-    units: 'Eksik gösterilen',
+    spread: 'zamana yayılmış',
+    units: 'Az gösterilen',
     takeaway:
-      'Ani yükte fazla satışı azaltır ama bitirmez. Yayılmış talepte fazla satışı bitirir ama birim rafta kalır. ' +
-      'Rezervasyon, outbox ve inbox varken (katman 4) yalnız satış kaçırır.',
+      'Ani talepte fazla satışı azaltır ama bitirmez. Zamana yayılmış talepte fazla satışı bitirir ama ürün stokta ' +
+      'kalır. Rezervasyon, outbox ve inbox varken (aşama 4) yalnız satış kaçırır.',
   },
   real: {
     heading: 'Gerçek altyapıda aynı yük',
     lead: (store, transport) =>
-      'Simülasyon değil: 100 rezervasyon isteği aynı anda, gerçek iş parçacıklarıyla gider. ' +
-      `Veritabanı: ${infraNames[store] ?? store}, taşıyıcı: ${infraNames[transport] ?? transport}. ` +
-      'Kimin kazanacağını zamanlama belirler; değişmemesi gereken, fazla satışın sıfır kalmasıdır.',
-    level: 'Katman',
+      'Simülasyon değil: 100 rezervasyon isteği gerçekten aynı anda, paralel olarak gönderilir. ' +
+      `Veritabanı: ${infraNames[store] ?? store}, mesaj kuyruğu: ${infraNames[transport] ?? transport}. ` +
+      'Hangi isteğin önce kaydedileceğini zamanlama belirler; değişmemesi gereken, fazla satışın sıfır kalmasıdır.',
+    level: 'Aşama',
     duplicates: 'Her mesajı iki kez gönder',
-    run: '100 gerçek istek',
-    running: 'İstekler gidiyor…',
-    busy: 'Başka bir gerçek koşu sürüyor.',
+    run: '100 gerçek istek gönder',
+    running: 'İstekler gönderiliyor…',
+    busy: 'Başka bir gerçek deneme sürüyor.',
     reserved: 'veritabanında rezerve',
     confirmed: 'onaylanan sipariş',
-    conflicts: 'yeniden denenen sürüm çakışması',
-    skipped: 'atlanan tekrar',
-    delivered: 'teslim edilen olay',
+    conflicts: 'yeniden denenen versiyon çakışması',
+    skipped: 'atlanan mükerrer mesaj',
+    delivered: 'teslim edilen bildirim',
     elapsed: 'süre (gerçek)',
-    note: 'Bu süre ve çakışma sayısı her koşuda değişir; sunucunun o anki yüküne bağlıdır.',
+    note: 'Süre ve çakışma sayısı her denemede değişir; sunucunun o anki yüküne bağlıdır.',
   },
   about: {
     heading: 'Bu sayfa nasıl çalışıyor?',
     paragraphs: [
-      'Her koşu, sanal saatli ve tohumlu bir simülasyondur: aynı tohum ve senaryo her seferinde aynı olay dizisini verir. ' +
-        'Gecikmeler varsayımdır, ölçüm değildir; süreler sanal milisaniyedir.',
-      'Merkez’in kodu simülasyonda ve gerçek kurulumda aynıdır: stok aggregate’i, sürüm denetimi, outbox ve inbox. ' +
+      'Her simülasyon sanal bir saatle çalışır ve bir senaryo numarasıyla başlar: aynı numara ve aynı ayarlar her ' +
+        'seferinde aynı olayları üretir. Gecikmeler varsayımdır, ölçüm değil; süreler sanal milisaniyedir.',
+      'Merkez’in kodu simülasyonda ve gerçek kurulumda aynıdır: stok kaydı, versiyon kontrolü, outbox ve inbox. ' +
         'Gerçek kurulum PostgreSQL ve RabbitMQ ile çalışır.',
       'Pazaryerleri (Çarşı, Bedesten, Pasaj) ve ERP (Merkez) hayalidir.',
     ],
     docs: 'Kayıt biçimi ve kararlar depodaki docs/ klasöründe.',
   },
   announce: (m) =>
-    `Koşu bitti: ${m.oversell} fazla satış, ${m.cancelled} iptal, ${m.missedSales} kaçan satış, ` +
+    `Simülasyon bitti: ${m.oversell} fazla satış, ${m.cancelled} iptal, ${m.missedSales} kaçan satış, ` +
     `en kötü gecikme ${fmt.ms(m.maxLatencyMs)}.`,
   event: (e) => eventTexts[e.k](e),
 };

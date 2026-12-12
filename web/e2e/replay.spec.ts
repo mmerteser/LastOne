@@ -13,55 +13,55 @@ test('opens with a ready run so the value is visible at once', async ({ page }) 
   await expect(page.getByTestId('oversell')).toHaveText('10');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('LastOne');
-  await expect(page.getByText('Tekrar oynatma').first()).toBeVisible();
+  await expect(page.getByText('Kayıttan oynatma').first()).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
 });
 
-test('plays layer 4 under duplicated messages to zero damage', async ({ page }) => {
+test('plays stage 4 under duplicated messages to zero damage', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('radio', { name: '4 Idempotent tüketici' }).check({ force: true });
-  await page.getByRole('radio', { name: 'Mesaj çoğalır' }).check({ force: true });
+  await page.getByRole('radio', { name: '4 Mükerrer mesaj kontrolü (inbox)' }).check({ force: true });
+  await page.getByRole('radio', { name: 'Mesajlar mükerrer gelir' }).check({ force: true });
 
   await page.getByRole('button', { name: /eşzamanlı sipariş/ }).click();
-  await expect(page.getByRole('button', { name: 'Oynuyor…' })).toBeVisible();
-  await page.getByRole('button', { name: 'Sona atla' }).click();
+  await expect(page.getByRole('button', { name: 'Oynatılıyor…' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sonuca geç' }).click();
 
   await expect(page.getByTestId('oversell')).toHaveText('0');
   await expect(page.getByTestId('cancelled')).toHaveText('0');
   await expect(page.getByTestId('missed')).toHaveText('0');
-  await expect(page.getByRole('heading', { name: /Ne oldu/ })).toContainText('Katman 4');
-  await expect(page.getByText(/Koşu bitti: 0 fazla satış/)).toBeAttached();
+  await expect(page.getByRole('heading', { name: /Ne oldu/ })).toContainText('Aşama 4');
+  await expect(page.getByText(/Simülasyon bitti: 0 fazla satış/)).toBeAttached();
 });
 
-test('a broker outage on layer 2 shows the dual-write damage and layer 3 removes it', async ({ page }) => {
+test('a broker outage on stage 2 shows the dual-write damage and stage 3 removes it', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('radio', { name: 'Taşıyıcı durur' }).check({ force: true });
-  await page.getByRole('radio', { name: '2 Merkezi rezervasyon' }).check({ force: true });
+  await page.getByRole('radio', { name: 'Mesaj kuyruğu durur' }).check({ force: true });
+  await page.getByRole('radio', { name: '2 Satıştan önce rezervasyon' }).check({ force: true });
 
   await expect(page.getByTestId('oversell')).toHaveText('0');
   await expect(page.getByTestId('cancelled')).not.toHaveText('0');
 
-  await page.getByRole('row', { name: /3 Transactional outbox/ }).getByRole('button').click();
+  await page.getByRole('row', { name: /3 Outbox/ }).getByRole('button').click();
   await expect(page.getByTestId('cancelled')).toHaveText('0');
-  await expect(page.getByRole('row', { name: /3 Transactional outbox/ })).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('row', { name: /3 Outbox/ })).toHaveAttribute('aria-current', 'true');
 });
 
 test('works with the keyboard alone', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByTestId('oversell')).toHaveText('10');
 
-  await page.getByRole('radio', { name: '0 Saf senkron' }).focus();
+  await page.getByRole('radio', { name: '0 Aralıklı stok eşitleme' }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: '1 Olayla stok yayını' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: '1 Anlık stok bildirimi' })).toBeChecked();
   await expect(page.getByTestId('oversell')).toHaveText('5');
 
-  await page.getByRole('switch', { name: 'Güvenlik stoğu' }).focus();
+  await page.getByRole('switch', { name: 'Emniyet stoğu' }).focus();
   await page.keyboard.press('Space');
-  await expect(page.getByRole('switch', { name: 'Güvenlik stoğu' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Emniyet stoğu' })).toBeChecked();
 
   await page.getByRole('button', { name: /eşzamanlı sipariş/ }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Sona atla' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sonuca geç' })).toBeVisible();
 });
 
 test('remembers the theme and applies it before the first paint', async ({ page }) => {
@@ -97,7 +97,7 @@ test('with reduced motion a step-by-step summary replaces the animation', async 
 
   await expect(page.getByRole('heading', { name: 'Adım adım özet' })).toBeVisible();
   await page.getByRole('button', { name: /eşzamanlı sipariş/ }).click();
-  await page.getByRole('button', { name: 'Sona atla' }).click();
+  await page.getByRole('button', { name: 'Sonuca geç' }).click();
   await expect(page.locator('circle.flight')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Adım adım özet' })).toBeVisible();
 });

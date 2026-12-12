@@ -4,8 +4,8 @@
 
 ## Bağlam
 
-Simülasyon kalıpların ne yaptığını deterministik olarak gösterir; ama "bu kod gerçek veritabanında ve gerçek
-taşıyıcıda da çalışıyor mu" sorusunu yanıtlamaz. Bu ortamda Docker yok; CI'da var.
+Simülasyon yöntemlerin ne yaptığını deterministik olarak gösterir; ama "bu kod gerçek veritabanında ve gerçek
+mesaj kuyruğunda da çalışıyor mu" sorusunu yanıtlamaz. Bu ortamda Docker yok; CI'da var.
 
 ## Karar
 
@@ -19,7 +19,7 @@ taşıyıcıda da çalışıyor mu" sorusunu yanıtlamaz. Bu ortamda Docker yok;
 - **Outbox aktarıcısı** tek örnek varsayar (`ORDER BY id`). Birden çok örnekte `FOR UPDATE SKIP LOCKED` ile satır
   kilitlemek gerekir; bilinçli olarak yazılmadı.
 - **`POST /api/real/burst`**: 100 rezervasyonu gerçek iş parçacıklarıyla aynı anda gönderir, outbox'ın boşalmasını ve
-  pazaryerlerinin olayları almasını bekler, sonucu döner. Deterministik değildir; değişmemesi gereken (fazla satış
+  pazaryerlerinin bildirimleri almasını bekler, sonucu döner. Deterministik değildir; değişmemesi gereken (fazla satış
   sıfır, veritabanında stok kadar rezervasyon) entegrasyon testleriyle kanıtlanır.
 - **Entegrasyon testleri** `LASTONE_PG` ve `LASTONE_RABBITMQ` ortam değişkenlerinden okur: yerelde apt ile kurulmuş
   servisler, CI'da servis konteynerleri. Ayarsızsa atlanır; `LASTONE_REQUIRE_INFRA=1` (CI) iken atlanmak yerine
@@ -30,7 +30,7 @@ taşıyıcıda da çalışıyor mu" sorusunu yanıtlamaz. Bu ortamda Docker yok;
 
 ## Sonuçlar
 
-- Yerel ölçüm (PostgreSQL 16, RabbitMQ 3.12, 4 çekirdek): katman 4'te 100 eşzamanlı istek 1,0 sn'de bitti, 278 sürüm
+- Yerel ölçüm (PostgreSQL 16, RabbitMQ 3.12, 4 çekirdek): aşama 4'te 100 eşzamanlı istek 1,0 sn'de bitti, 278 versiyon
   çakışması yeniden denendi, fazla satış 0, veritabanında 5 rezervasyon. Her mesaj iki kez gönderilince 200 istek,
-  100 atlanan tekrar, 426 çakışma, yine 0 fazla satış.
+  100 atlanan mükerrer mesaj, 426 çakışma, yine 0 fazla satış.
 - Docker bu ortamda olmadığı için `docker-compose.yml` ve `Dockerfile` yalnız CI'da sınanır.

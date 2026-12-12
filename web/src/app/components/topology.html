@@ -44,13 +44,18 @@
       @let br = l.broker;
       <g class="node" [class.node-alert]="w.broker.down">
         <rect class="node-box" [attr.x]="br.x" [attr.y]="br.y" [attr.width]="br.w" [attr.height]="br.h" rx="10" />
-        <text class="node-title" [attr.x]="br.x + 12" [attr.y]="br.y + 26">{{ t.names.broker }}</text>
-        <text class="node-meta" [class.warn-text]="w.broker.down" [attr.x]="br.x + 12" [attr.y]="br.y + 50">
+        <text class="node-title" [attr.x]="br.x + (narrow() ? 10 : 12)" [attr.y]="br.y + 26">{{ t.names.broker }}</text>
+        <text class="node-meta" [class.warn-text]="w.broker.down" [attr.x]="br.x + (narrow() ? 10 : 12)" [attr.y]="br.y + (narrow() ? 45 : 50)">
           {{ w.broker.down ? '■ ' + t.topology.down : '● ' + t.topology.up }}
         </text>
-        <text class="node-meta" [class.warn-text]="w.broker.lost > 0" [attr.x]="br.x + 12" [attr.y]="br.y + 72">
-          {{ t.metrics.lost }} {{ w.broker.lost }}
-        </text>
+        @if (!narrow()) {
+          <text class="node-meta" [class.warn-text]="w.broker.lost > 0" [attr.x]="br.x + 12" [attr.y]="br.y + 72">
+            {{ t.metrics.lost }} {{ w.broker.lost }}
+          </text>
+        } @else {
+          <text class="node-meta" [class.warn-text]="w.broker.lost > 0" [attr.x]="br.x + 10" [attr.y]="br.y + 64">{{ t.metrics.lostTop }}</text>
+          <text class="node-meta" [class.warn-text]="w.broker.lost > 0" [attr.x]="br.x + 10" [attr.y]="br.y + 79">{{ t.metrics.lostBottom }} {{ w.broker.lost }}</text>
+        }
       </g>
 
       @let m = l.merkez;
