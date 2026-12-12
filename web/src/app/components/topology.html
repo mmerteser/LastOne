@@ -1,0 +1,95 @@
+@let w = player.world();
+@let l = layout();
+<figure class="card topology" [class.narrow]="narrow()" aria-labelledby="topology-heading">
+  <h2 id="topology-heading" class="card-title">{{ t.topology.heading }}</h2>
+  <svg class="topology-svg" [attr.viewBox]="viewBox()" aria-hidden="true" focusable="false">
+    @for (mp of marketplaces; track mp) {
+      <path class="edge edge-webhook" [attr.d]="path(l.webhook[mp])" />
+      <path class="edge edge-deliver" [attr.d]="path(l.deliver[mp])" />
+    }
+    <path class="edge edge-deliver" [attr.d]="path(l.publish)" />
+
+    @if (!narrow()) {
+      <text class="edge-label" x="400" y="140">{{ t.topology.webhook }} →</text>
+      <text class="edge-label" x="560" y="372">← {{ t.topology.events }}</text>
+    } @else {
+      <text class="edge-label" x="58" y="246">{{ t.topology.webhook }} ↓</text>
+      <text class="edge-label" x="242" y="406">{{ t.topology.events }} ↑</text>
+    }
+
+    @if (w) {
+      @for (mp of marketplaces; track mp) {
+        @let b = box(mp);
+        @let v = w.marketplaces[mp];
+        <g class="node" [class.node-alert]="v.cancelled > 0">
+          <rect class="node-box" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="10" />
+          @if (!narrow()) {
+            <text class="node-title" [attr.x]="b.x + 14" [attr.y]="b.y + 28">{{ t.names.marketplaces[mp] }}</text>
+            <text class="node-figure" [attr.x]="b.x + b.w - 14" [attr.y]="b.y + 50" text-anchor="end">{{ v.shown }}</text>
+            <text class="node-label" [attr.x]="b.x + b.w - 14" [attr.y]="b.y + 68" text-anchor="end">{{ t.metrics.shown }}</text>
+            <text class="node-meta" [attr.x]="b.x + 14" [attr.y]="b.y + b.h - 16">
+              {{ t.metrics.confirmed }} {{ v.confirmed }}
+              <tspan [class.warn-text]="v.cancelled > 0">· {{ t.metrics.cancelledShort }} {{ v.cancelled }}</tspan>
+            </text>
+          } @else {
+            <text class="node-title" [attr.x]="b.x + 9" [attr.y]="b.y + 22">{{ t.names.marketplaces[mp] }}</text>
+            <text class="node-figure" [attr.x]="b.x + 9" [attr.y]="b.y + 58">{{ v.shown }}</text>
+            <text class="node-label" [attr.x]="b.x + 9" [attr.y]="b.y + 74">{{ t.metrics.shown }}</text>
+            <text class="node-meta" [attr.x]="b.x + 9" [attr.y]="b.y + 94">{{ t.metrics.confirmed }} {{ v.confirmed }}</text>
+            <text class="node-meta" [class.warn-text]="v.cancelled > 0" [attr.x]="b.x + 9" [attr.y]="b.y + 109">{{ t.metrics.cancelledShort }} {{ v.cancelled }}</text>
+          }
+        </g>
+      }
+
+      @let br = l.broker;
+      <g class="node" [class.node-alert]="w.broker.down">
+        <rect class="node-box" [attr.x]="br.x" [attr.y]="br.y" [attr.width]="br.w" [attr.height]="br.h" rx="10" />
+        <text class="node-title" [attr.x]="br.x + 12" [attr.y]="br.y + 26">{{ t.names.broker }}</text>
+        <text class="node-meta" [class.warn-text]="w.broker.down" [attr.x]="br.x + 12" [attr.y]="br.y + 50">
+          {{ w.broker.down ? '■ ' + t.topology.down : '● ' + t.topology.up }}
+        </text>
+        <text class="node-meta" [class.warn-text]="w.broker.lost > 0" [attr.x]="br.x + 12" [attr.y]="br.y + 72">
+          {{ t.metrics.lost }} {{ w.broker.lost }}
+        </text>
+      </g>
+
+      @let m = l.merkez;
+      <g class="node" [class.node-alert]="w.merkez.down">
+        <rect class="node-box" [attr.x]="m.x" [attr.y]="m.y" [attr.width]="m.w" [attr.height]="m.h" rx="10" />
+        <text class="node-title" [attr.x]="m.x + 14" [attr.y]="m.y + 28">{{ t.names.merkez }}</text>
+        <text class="node-meta" [class.warn-text]="w.merkez.down" [attr.x]="m.x + m.w - 14" [attr.y]="m.y + 28" text-anchor="end">
+          {{ w.merkez.down ? '■ ' + t.topology.crashed : '● ' + t.topology.up }}
+        </text>
+        <text class="node-figure" [attr.x]="m.x + 14" [attr.y]="m.y + 72">{{ w.merkez.available }}</text>
+        <text class="node-label" [attr.x]="m.x + 14" [attr.y]="m.y + 90">{{ t.metrics.available }}</text>
+        <text class="node-meta" [attr.x]="m.x + 14" [attr.y]="m.y + 118">
+          {{ t.metrics.reserved }} {{ w.merkez.reserved }} · {{ t.metrics.version }} {{ w.merkez.version }}
+        </text>
+        <text class="node-meta" [attr.x]="m.x + 14" [attr.y]="m.y + 140">{{ t.metrics.outbox }} {{ w.merkez.outboxPending }}</text>
+        <text class="node-meta" [attr.x]="m.x + 14" [attr.y]="m.y + 162">{{ t.metrics.conflicts }} {{ w.merkez.conflicts }}</text>
+        <text class="node-meta" [attr.x]="m.x + 14" [attr.y]="m.y + 184">{{ t.metrics.skipped }} {{ w.merkez.duplicatesSkipped }}</text>
+      </g>
+    }
+
+    @for (f of flights(); track f.id) {
+      <circle [attr.class]="'flight flight-' + f.kind" [attr.cx]="f.x" [attr.cy]="f.y" [attr.r]="f.kind === 'msg' ? 5 : 6" [attr.opacity]="f.opacity" />
+    }
+  </svg>
+  <figcaption class="topology-caption">
+    {{ t.topology.figure }}
+    <span class="legend" aria-hidden="true">
+      <span class="legend-item"><span class="dot dot-msg"></span>{{ t.topology.legendMessage }}</span>
+      <span class="legend-item"><span class="dot dot-dup"></span>{{ t.topology.legendDuplicate }}</span>
+      <span class="legend-item"><span class="dot dot-lost"></span>{{ t.topology.legendLost }}</span>
+    </span>
+  </figcaption>
+  @if (w) {
+    <ul class="sr-only">
+      @for (mp of marketplaces; track mp) {
+        <li>{{ t.names.marketplaces[mp] }}: {{ t.metrics.shown }} {{ w.marketplaces[mp].shown }}, {{ t.metrics.confirmed }} {{ w.marketplaces[mp].confirmed }}, {{ t.metrics.cancelledShort }} {{ w.marketplaces[mp].cancelled }}</li>
+      }
+      <li>{{ t.names.broker }}: {{ w.broker.down ? t.topology.down : t.topology.up }}, {{ t.metrics.lost }} {{ w.broker.lost }}</li>
+      <li>{{ t.names.merkez }}: {{ w.merkez.down ? t.topology.crashed : t.topology.up }}, {{ t.metrics.available }} {{ w.merkez.available }}, {{ t.metrics.reserved }} {{ w.merkez.reserved }}</li>
+    </ul>
+  }
+</figure>

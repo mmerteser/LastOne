@@ -1,0 +1,41 @@
+<a class="skip-link" href="#main">{{ t.app.skip }}</a>
+<header class="site-header">
+  <div class="brand">
+    <h1>{{ t.app.title }}</h1>
+    <p class="tagline">{{ t.app.tagline }}</p>
+  </div>
+  <div class="header-tools">
+    <span class="mode-chip" [title]="player.mode() === 'live' ? t.mode.liveHint : t.mode.replayHint">
+      <span class="mode-dot" [class.live]="player.mode() === 'live'" aria-hidden="true"></span>
+      {{ player.mode() === 'live' ? t.mode.live : t.mode.replay }}
+      <span class="sr-only">: {{ player.mode() === 'live' ? t.mode.liveHint : t.mode.replayHint }}</span>
+    </span>
+    <button type="button" class="icon-button" (click)="theme.toggle()"
+            [attr.aria-label]="theme.theme() === 'dark' ? t.theme.toLight : t.theme.toDark">
+      <span aria-hidden="true">{{ theme.theme() === 'dark' ? '☀' : '☾' }}</span>
+    </button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <p class="lead">{{ t.app.lead }}</p>
+  <app-counters />
+  <app-controls />
+  <div class="stage">
+    <app-topology />
+    <app-event-log />
+  </div>
+  <app-story />
+  <app-comparison />
+  <app-safety-study />
+  @if (player.mode() === 'live') {
+    <app-real-burst />
+  }
+  <section class="card about" aria-labelledby="about-heading">
+    <h2 id="about-heading" class="card-title">{{ t.about.heading }}</h2>
+    @for (p of t.about.paragraphs; track $index) {
+      <p>{{ p }}</p>
+    }
+    <p class="muted">{{ t.about.docs }}</p>
+  </section>
+</main>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>LastOne · Aşırı satış laboratuvarı</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Aynı ürün üç pazaryerinde satılırken aşırı satışın nasıl oluştuğunu ve hangi kalıplarla bittiğini gösteren .NET laboratuvarı." />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <script>
+      // Pick the theme before the first paint: a stored choice, else the system preference. No flash.
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem('lastone.theme'); } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <app-root></app-root>
+    <noscript>LastOne JavaScript gerektirir.</noscript>
+  </body>
+</html>

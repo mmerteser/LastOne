@@ -5,3 +5,177 @@ Her kilometre taşında: tarih, ne yapıldı, ölçülen rakamlar, yapay zekân�
 ## 2026-12-12 · orkestratör
 
 - Repo açıldı: çalışma kuralları (`CLAUDE.md`), README taslağı.
+
+## 2026-12-12 · Kilometre taşı 1: çekirdek
+
+**Ne yapıldı**
+
+- Alan modeli (`LastOne.Domain`): `StockItem` aggregate'i (eldeki, rezerve, sürüm), dört alan olayı, `SafetyStock`.
+- Ortak uygulama kodu (`LastOne.Application`): sipariş girişi `OrderIntakeHandler` üç açık adıma bölündü
+  (hazırla, yaz, doğrudan yayınla) ki simülasyon adımların arasına zaman koyabilsin; `OutboxRelay`; inbox denetimi;
+  `InMemoryMerkezStore`.
+- Senaryo koşucusu (`LastOne.Simulation`): sanal saat, adlı tohumlu rastgele akışlar, üç pazaryeri, Merkez (aynı anda 8
+  istek), taşıyıcı; dört arıza (taşıyıcı durur, mesaj çoğalır, gecikme, Merkez çöker); güvenlik stoğu.
+- Kaydedici (`tools/LastOne.Recorder`): 50 kayıt (5 katman × 5 arıza × güvenlik stoğu açık/kapalı) ve 40 tohum
+  ortalamaları.
+- ADR 0001–0006.
+
+**Ölçülenler**
+
+- 47 test, hepsi yeşil, 1,7 sn. Katman iddiaları 40 tohumda sınanıyor.
+- 50 kayıt toplam 804 KiB (en büyüğü gzip ile 2,4 KiB'a iniyor), dizin 31 KiB; kaydedicinin bütün tabloları
+  üretmesi 3,7 sn.
+- Tohum 42, arızasız: katman 0'da 15 onay, 10 fazla satış; katman 1'de 5; katman 2–4'te 0. 40 tohum ortalaması 10,0 /
+  4,9 / 0 / 0 / 0.
+- Taşıyıcı 8 sn kapalıyken katman 2: fazla satış 0 ama 16 iptal ve 4 kaçan satış (40 tohum ortalaması 14,5 iptal,
+  4,2 kaçan). Katman 3 ve 4: sıfır iptal, sıfır kaçan, en kötü gecikme 8,2 sn (güvenilir, ama hızlı değil).
+- Mesaj çoğalınca katman 3'te kaçan satış ortalaması 1,2, katman 4'te 0.
+- Merkez çökünce katman 1, katman 0'dan kötü (40 tohumda 15,8'e karşı 10,1 fazla satış): Merkez toparlanırken yayınladığı
+  geç stok olayları pazaryerlerinin yerel düşümlerini siliyor ve satışı yeniden açıyor. Beklemediğim, ama gerçek bir
+  davranış; arayüzde anlatılacak.
+
+**Yapay zekâ nerede hızlandırdı, nerede düzeltme gerekti**
+
+- Hızlandırdı: simülasyon iskeleti, testler ve kaydedici ilk denemede derlendi; 47 testin hepsi ilk koşuda geçti.
+- Düzeltme gerekti:
+  - İlk modelde Merkez'in "karşılayamam" kararı, sipariş daha önce "kaydedildi" yanıtı aldıysa yok sayılıyordu; çoğalan
+    mesajın zararı görünmüyordu. Satıcının iptali artık onaylı siparişi de iptal ediyor.
+  - "Kaçan satış" ilk tanımda reddedilen siparişe ayrılmış birimi satılmış sayıyordu; tanım "sonunda onaylı kalan"
+    olarak düzeltildi (ADR 0005).
+  - 1,5 sn'lik ani yükte güvenlik stoğu hiç satış kaçırmıyordu: bu bir hata değil, ölçümün kendisi. İddianın öbür yarısı
+    için yayılmış talep ölçüsü eklendi (ADR 0006).
+  - Taşıyıcı kesintisi 150. ms'de başlayınca çoğu rezervasyon kesintiden önce bitiyordu; 60. ms'ye çekildi.
+  - .NET 10 SDK'da xUnit v3 için `global.json`'da Microsoft.Testing.Platform seçmek gerekti.
+
+## 2026-12-12 · Kilometre taşı 2: canlı API
+
+**Ne yapıldı**
+
+- `LastOne.Api`: `POST /api/runs` (doğrulama, aynı anda tek koşu, hız sınırı), `GET /api/runs/{id}` (kaydı indir),
+  `GET /api/runs/current`, `GET /api/runs/compare` (beş katman yan yana), `GET /api/stats`, SignalR hub'ı
+  `/hubs/runs`.
+- `Pacer`: kaydı seçilen hızda parçalara böler, sessiz aralıkları atlar ve duyurur.
+- Kayıt biçimi belgelendi (`docs/kayit-semasi.md`) ve JSON Schema'sı yazıldı; bir test, kodda tanımlı her olay türünün
+  belgede ve şemada olduğunu denetliyor. ADR 0007.
+
+**Ölçülenler**
+
+- 60 test (47 çekirdek, 2 kayıt biçimi, 11 API), 1,9 sn. API testi gerçek bir SignalR istemcisiyle canlı akışı alıyor
+  ve olayların `ScenarioRunner.Run` ile birebir aynı olduğunu doğruluyor.
+- Bellek (Release, yerel): boşta 70,6 MB çalışma kümesi, 40 canlı koşudan sonra 91 MB, 20 karşılaştırmadan sonra
+  97,8 MB; yönetilen yığın 2,4 → 6,3 MB.
+
+**Yapay zekâ nerede hızlandırdı, nerede düzeltme gerekti**
+
+- Hızlandırdı: uç noktalar, hub ve testler tek seferde yazıldı.
+- Düzeltme gerekti: minimal API sorgu dizesindeki enum'u (`fault=brokerDown`) büyük-küçük harfe duyarlı bağlıyordu;
+  test yakaladı, ayrıştırma elle yapıldı ve sayısal değerler (`fault=7`) de reddedildi.
+
+## 2026-12-12 · Kilometre taşı 3: arayüz
+
+**Ne yapıldı**
+
+- Angular 22 (bağımsız bileşenler, signals, zone'suz). Bütün metinler `src/app/i18n/texts.ts` içinde, tek bir
+  `Texts` nesnesinde; İngilizce bir nesne daha eklemekle gelir.
+- Servis düğümleri ve akan mesajlar (SVG; mesajlar Bézier eğrisi üzerinde `requestAnimationFrame` ile ilerliyor; dar
+  ekranda dikey yerleşim), büyük "fazla satış" sayacı, iptal / kaçan satış / gecikme sayaçları, katman anahtarları,
+  arıza düğmeleri, güvenlik stoğu anahtarı, olay akışı, katman başına "ne oldu" açıklaması (koşunun kendi
+  sayılarıyla), katman karşılaştırma tablosu (40 tohum ortalamasıyla), güvenlik stoğu çalışması.
+- Açılışta hazır koşu (katman 0, arızasız) son haliyle görünüyor: ilk saniyede "10 fazla satış".
+- Tekrar oynatma: kayıtlar `runs/` altından, base href'e göre göreli yükleniyor; canlı modda aynı arayüz SignalR'a
+  bağlanıyor (SignalR istemcisi yalnız canlı modda indirilen ayrı bir parça).
+- Erişilebilirlik: tek `h1`, doğal radyo düğmeleri ve anahtar, görünür odak, içeriğe geç bağlantısı, düğüm durumları
+  ekran okuyucu için ayrıca liste, koşu sonu `aria-live` ile duyuruluyor. `prefers-reduced-motion`'da akan noktalar
+  yerine "Adım adım özet", `prefers-reduced-transparency`'de düz zemin. Uyarı rengi koyu temada `#FF8A7A` (8,4:1),
+  açık temada `#B3261E` (6,2:1); uyarılar ayrıca metin ve ⚠ işaretiyle.
+- Tema: ilk açılışta sistem tercihi, seçim `localStorage`'da; `index.html`'deki satır içi betik temayı ilk boyamadan
+  önce koyuyor.
+
+**Ölçülenler**
+
+- İlk yük 182,6 kB (sıkıştırılmış tahmini 52,9 kB); SignalR parçası 55,8 kB (12,8 kB), yalnız canlı modda.
+  Statik derleme yazı tipleri ve 50 kayıtla birlikte toplam 1512 KiB.
+- Playwright: 16 E2E testi (8 senaryo × masaüstü ve telefon), `/lab/lastone/` alt yolunda sunulan statik derlemeye
+  karşı, 4,9 sn. Testler sayfadan başka bir adrese tek istek gitmediğini de denetliyor.
+- Vitest: 6 birim testi (oynatıcı ve durum indirgeyici).
+- Elle: masaüstü ve telefon boyutunda, açık ve koyu temada ekran görüntüsü alındı; canlı modda API'nin sunduğu arayüzle
+  tohum 7, katman 3, mesaj çoğalır koşusu sonuna kadar izlendi.
+
+**Yapay zekâ nerede hızlandırdı, nerede düzeltme gerekti**
+
+- Hızlandırdı: bileşenler, stiller ve testler ilk denemede derlendi; E2E testlerinin hepsi ilk koşuda geçti.
+- Düzeltme gerekti:
+  - Telefonda sayfa 833 px genişliğe taşıyordu: Angular bileşen kabukları satır içi öğe olduğu için grid içinde
+    daralamıyordu (`display: block; min-width: 0`).
+  - Katman düğmelerinin erişilebilir adı "2Merkezi rezervasyon" diye bitişikti; Playwright testi yazarken görüldü.
+  - Dar yerleşimde Merkez kutusunun son satırı kesiliyordu.
+
+## 2026-12-12 · Kilometre taşı 4: tam kurulum ve CI
+
+**Ne yapıldı**
+
+- `LastOne.Infrastructure`: `EfMerkezStore` (SQLite ve PostgreSQL; sürüm koşullu tek `UPDATE`, outbox ve inbox aynı
+  işlemde), `RabbitMqTransport` (kalıcı topic exchange, publisher confirms, elle onay). `InMemoryTransport`
+  uygulama katmanında.
+- API'de gerçek hat: `POST /merkez/orders` (webhook), outbox aktarıcı arka plan servisi, `POST /api/real/burst`;
+  arayüzde canlı modda "Gerçek altyapıda aynı yük" bölümü.
+- Entegrasyon testleri: depo sözleşmesi (SQLite, PostgreSQL), 100 gerçek eşzamanlı rezervasyon, aynı anda gelen
+  kopyalar, iki taşıyıcının yönlendirme ve yeniden teslim sözleşmesi, PostgreSQL outbox'ından RabbitMQ'ya uçtan uca
+  (önce ulaşılamayan aracıyla).
+- `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`. ADR 0008.
+
+**Ölçülenler**
+
+- .NET testleri: 80 (çekirdek 49, API 15, entegrasyon 16), PostgreSQL 16 ve RabbitMQ 3.12 ile hepsi yeşil, 12,8 sn.
+  Entegrasyon testleri art arda 3 kez koşuldu, üçü de yeşil.
+- Gerçek hat, PostgreSQL ve RabbitMQ (yerel, 4 çekirdek): 100 eşzamanlı rezervasyon 1.027 ms, 278 sürüm çakışması
+  yeniden denendi, fazla satış 0, 5 rezervasyon, 115 olay teslim edildi. Her mesaj iki kez: 200 istek, 100 tekrar
+  atlandı, 426 çakışma, fazla satış 0. API'nin çalışma kümesi bu dört koşudan sonra 206 MB.
+- Kaydedici iki ayrı derlemede (Debug ve Release) birebir aynı 50 kaydı üretti; CI bunu her PR'da denetliyor.
+
+**Yapay zekâ nerede hızlandırdı, nerede düzeltme gerekti**
+
+- Hızlandırdı: EF deposu, RabbitMQ taşıyıcısı ve entegrasyon testleri tek seferde derlendi.
+- Düzeltme gerekti:
+  - 100 paralel görev PostgreSQL'in bağlantı sınırını aştı ("too many clients"); havuz 30 bağlantıyla sınırlandı.
+  - İlk taşıyıcı yayın ve tüketimde aynı bağlantıyı kullanıyordu; bir yayın hatası tüketicileri de kesecekti. Ayrıldı.
+  - API test sunucuları aynı SQLite dosyasını paylaşıyordu; dosya adı örnek başına benzersiz yapıldı.
+  - `RealBurst` hem tekil servis hem barındırılan servis olarak kayıtlı olduğu için iki kez dispose ediliyordu.
+
+## 2026-12-12 · Kilometre taşı 5: README ve bitiş
+
+**Ne yapıldı**
+
+- Türkçe README (en üstte İngilizce özet): sorun, katmanlar (her biri neyi çözer, neyi çözmez), 40 tohumluk ölçülmüş
+  karşılaştırma tablosu, güvenlik stoğu tablosu, gerçek altyapı ölçümü, iki Mermaid diyagramı, Playwright ile alınmış
+  dört ekran görüntüsü, çalıştırma yolları (statik, compose, Docker'sız canlı), "Nasıl yapıldı".
+- Canlı moddaki gerçek altyapı bölümünde ayar kimlikleri ("sqlite", "memory") cümle içinde ham görünüyordu; görünen
+  adlara çevrildi.
+
+**Ölçülenler**
+
+- CI ilk koşusunda üç iş de yeşil: .NET derleme, testler ve entegrasyon testleri (PostgreSQL ve RabbitMQ servis
+  konteynerleri, kayıtların yeniden üretilip birebir aynı çıkması dahil) 87 sn; arayüz birim testleri ve E2E 51 sn;
+  `docker compose` duman testi 83 sn.
+- Compose duman testinde konteynerlerdeki PostgreSQL ve RabbitMQ'ya gerçek koşu: 200 istek (her mesaj iki kez),
+  100 tekrar atlandı, 527 sürüm çakışması yeniden denendi, fazla satış 0, 3.987 ms.
+- Son durumda: 80 .NET testi, 6 Vitest, 16 Playwright testi; ilk yük 187,2 kB (sıkıştırılmış tahmini 53,9 kB).
+
+**Yapay zekâ nerede hızlandırdı, nerede düzeltme gerekti**
+
+- Hızlandırdı: `Dockerfile`, compose ve CI bu ortamda Docker olmadan yazıldı ve CI'da ilk denemede geçti.
+- Düzeltme gerekti: README'deki ilk taslak tek tohumun (42) sayılarını veriyordu; "mesaj çoğalır" altında katman 3'ün
+  kaçan satışı o tohumda 0, 40 tohum ortalamasında 1,2. Tablo, tek koşunun şansına bırakmamak için ortalamalarla
+  verildi.
+
+## 2026-12-12 · İnceleme sonrası: telefonda kart içi taşma
+
+- Orkestratörün isteği: sayfa düzeyindeki `scrollWidth` denetimi, kartın içinde gizlenen taşmayı yakalamıyordu.
+  Playwright'a öğe düzeyinde bir test eklendi: her kartın her görünür öğesi kartın sınırları içinde kalmalı ve
+  kaydırma ya da kırpma kabı içinde gizli taşma olmamalı.
+- Test ilk koşuda gerçekten kırmızıydı: telefonda karşılaştırma tablosu 358 px'lik kartın içinde 795 px genişlikteydi
+  (yatay kaydırmayla). Düzeltme: 640 px altında iki tablo da satır başına etiketli bir bloğa dönüşüyor; başlık satırı
+  ekran okuyucular için görünmez olarak kalıyor. Seçili satırın vurgu çizgisi dar düzende rakamın üstüne biniyordu;
+  o da düzeltildi.
+- Playwright: 18 test (9 senaryo × masaüstü ve telefon), hepsi yeşil. Telefon ekran görüntüsü karşılaştırma tablosunu
+  da gösterecek şekilde eklendi.

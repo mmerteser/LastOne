@@ -1,0 +1,40 @@
+# Full setup: the live interface at http://localhost:8080, PostgreSQL and RabbitMQ behind it.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lastone
+      POSTGRES_PASSWORD: lastone
+      POSTGRES_DB: lastone
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lastone -d lastone"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.12-alpine
+    environment:
+      # The default guest user may only connect from localhost, so the app gets its own.
+      RABBITMQ_DEFAULT_USER: lastone
+      RABBITMQ_DEFAULT_PASS: lastone
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      Merkez__Store: postgres
+      Merkez__ConnectionString: "Host=postgres;Username=lastone;Password=lastone;Database=lastone;Maximum Pool Size=30"
+      Merkez__Transport: rabbitmq
+      Merkez__RabbitMq: "amqp://lastone:lastone@rabbitmq:5672/"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy

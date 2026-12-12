@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\LastOne.Simulation\LastOne.Simulation.csproj" />
+    <ProjectReference Include="..\LastOne.Infrastructure\LastOne.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LastOne.Api.Tests" />
+  </ItemGroup>
+</Project>

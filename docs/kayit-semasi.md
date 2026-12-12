@@ -1,0 +1,89 @@
+# Kayıt biçimi (`lastone.run/1`)
+
+Bir koşunun kaydı tek bir JSON belgesidir. Tekrar oynatma modu bu belgeleri `runs/` klasöründen indirip oynatır; canlı
+modda sunucu aynı olayları SignalR ile parça parça yollar ve koşu bitince kaydın tamamı `GET /api/runs/{runId}`
+adresinden indirilebilir. Makinenin okuyacağı şema: [`schema/lastone.run.schema.json`](schema/lastone.run.schema.json).
+
+```json
+{
+  "schema": "lastone.run/1",
+  "scenario": { "seed": 42, "initialStock": 5, "customers": 100, "burstWindowMs": 1500,
+                "layers": { "stockEvents": true, "centralReservation": true, "outbox": false, "inbox": false, "level": 2 },
+                "safetyStock": 0, "fault": "brokerDown", "timing": { ... }, "faults": { ... } },
+  "metrics":  { "oversell": 0, "cancelled": 16, "missedSales": 4, "averageLatencyMs": 28710, ... },
+  "events":   [ { "t": 0, "k": "order.placed", "m": "carsi", "o": 1, "s": 4 }, ... ]
+}
+```
+
+- `scenario`: koşuyu belirleyen her şey. Aynı `scenario` aynı `events` dizisini üretir (ADR 0001). Gecikme modeli
+  (`timing`) ve arıza ayarları (`faults`) kayıtta durur ki sayıların hangi varsayımla çıktığı görülsün.
+- `metrics`: ölçüler; tanımları ADR 0005'te.
+- `events`: zamana göre sıralı olaylar. Süreler **sanal milisaniyedir**.
+
+## Olay alanları
+
+Alan adları kısadır, çünkü statik arayüz kayıtları indirir. Olmayan alan JSON'a yazılmaz.
+
+| Alan | Anlam |
+| --- | --- |
+| `t` | Sanal zaman (ms) |
+| `k` | Olay türü (aşağıda) |
+| `m` | Pazaryeri: `carsi`, `bedesten`, `pasaj` |
+| `o` | Sipariş (müşteri) numarası, 1'den başlar |
+| `id` | Mesaj ya da olay numarası |
+| `mk` | Mesaj türü: `bookSale`, `reserve`, `saleBooked`, `saleUnfulfillable`, `stockReserved`, `reservationRejected`, `stockChanged` |
+| `a`, `r`, `v` | Merkez'de kullanılabilir, rezerve birim ve stok sürümü |
+| `s` | Pazaryerinin gösterdiği stok |
+| `c` | Sayı (ör. outbox'a yazılan satır) |
+| `n` | Neden ya da kaynak: `timeout`, `outOfStock`, `retry`, `poll`, `event`, `direct`, `outbox` |
+| `d` | `true` ise çoğaltılmış kopya |
+
+## Olay türleri
+
+| `k` | Ne oldu | Alanlar |
+| --- | --- | --- |
+| `order.turnedAway` | Müşteri sıfır stok gördü, gitti | `o m` |
+| `order.placed` | Pazaryeri siparişi aldı, kendi sayacını düşürdü | `o m s` |
+| `order.confirmed` | Müşteriye "satıldı" dendi | `o m` |
+| `order.rejected` | Katman 2+: "satıldı" denmeden "stok yok" dendi | `o m` |
+| `order.cancelled` | Alınmış sipariş iptal edildi (`n`: `outOfStock` ya da `timeout`) | `o m n` |
+| `order.unanswered` | Katman 0–1: onaylı sipariş için Merkez'den hiç ses gelmedi | `o m` |
+| `http.sent` | Pazaryeri webhook'u yolladı (`n: retry` yeniden deneme, `d` kopya) | `id o m mk n d` |
+| `http.received` | Webhook Merkez'e ulaştı | `id o m mk` |
+| `http.refused` | Merkez kapalıydı, istek reddedildi | `id o m` |
+| `http.timeout` | Pazaryeri yanıt beklemekten vazgeçti; yeniden deneyecek | `id o m` |
+| `merkez.committed` | Merkez işlemini yazdı; `mk` kararı söyler | `id o m mk a r v` |
+| `merkez.conflict` | İyimser eşzamanlılık çakışması; okuyup yeniden dener | `id o v` |
+| `merkez.duplicate` | Inbox tekrarı tanıdı ve atladı | `id o m` |
+| `merkez.crashed` | Merkez yazdıktan hemen sonra çöktü | |
+| `merkez.restarted` | Merkez yeniden ayağa kalktı | |
+| `outbox.stored` | Olaylar stokla aynı işlemde outbox'a yazıldı | `c` |
+| `bus.published` | Olay taşıyıcıya verildi (`n`: `direct` ya da `outbox`; `m` yoksa herkese) | `id mk m o n` |
+| `bus.lost` | Taşıyıcı kapalıydı; outbox olmadığı için olay kayboldu | `id mk o` |
+| `bus.delivered` | Olay bir pazaryerine ulaştı (`d` kopya) | `id mk m o d` |
+| `broker.down`, `broker.up` | Taşıyıcı durdu, geri geldi | |
+| `mp.stock` | Pazaryerinin gösterdiği stok değişti (`n`: `poll` ya da `event`) | `m s v n` |
+
+## Dizin (`runs/index.json`, `lastone.index/1`)
+
+Kaydedici (`dotnet run --project tools/LastOne.Recorder -- record`) 50 kaydın yanına bir dizin yazar:
+
+- `recordings`: her kaydın dosya adı, katmanı, arızası, güvenlik stoğu ve ölçüleri. Dosya adı
+  `l{katman}-{arıza}-g{güvenlik stoğu}.json` biçimindedir (ör. `l3-brokerDown-g0.json`).
+- `averages`: aynı senaryonun 1..N tohumlarındaki ortalamaları (karşılaştırma tablosunda parantez içinde).
+- `safetyStudy`: güvenlik stoğunun ani ve yayılmış talepte ölçümü (ADR 0006).
+
+## Canlı akış (SignalR, `/hubs/runs`)
+
+Koşu `POST /api/runs` ile başlar (`{"level":3,"fault":"duplicate","safetyStock":0,"seed":42,"speed":0.25}`); aynı
+anda yalnız bir koşu oynar (meşgulse `409`), istemci adresi başına dakikada 12 başlatma (`429`). Sunucu bütün
+istemcilere şunları yollar:
+
+| Yöntem | Yük |
+| --- | --- |
+| `RunStarted` | `{ runId, scenario, speed, totalEvents, durationMs }` |
+| `Events` | `{ runId, virtualNow, events: [...], skipped?: { fromMs, toMs } }` (her 50 ms'de bir parça) |
+| `RunFinished` | `{ runId, metrics, stopped }` |
+
+Sessiz aralıklar (1,5 sn'den uzun boşluk) atlanır ve `skipped` ile duyurulur; statik oynatıcı aynı kuralı uygular.
+Ortaya bağlanan istemci, kaçırdıklarını hub'ın `Current()` yöntemiyle alır.

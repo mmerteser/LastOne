@@ -1,0 +1,104 @@
+name: ci
+
+# Only on pull requests and main: the repository is private and minutes come from a shared quota.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  dotnet:
+    name: .NET build, tests, integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: lastone
+          POSTGRES_PASSWORD: lastone
+          POSTGRES_DB: lastone
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lastone -d lastone" --health-interval 3s --health-timeout 3s --health-retries 20
+      rabbitmq:
+        image: rabbitmq:3.12-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: lastone
+          RABBITMQ_DEFAULT_PASS: lastone
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      LASTONE_PG: "Host=localhost;Username=lastone;Password=lastone;Database=lastone"
+      LASTONE_RABBITMQ: "amqp://lastone:lastone@localhost:5672/"
+      LASTONE_REQUIRE_INFRA: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build (warnings are errors)
+        run: dotnet build -c Release
+      - name: Unit, API and integration tests
+        run: dotnet test -c Release --no-build
+      - name: Recordings are reproducible and up to date
+        run: |
+          dotnet run --project tools/LastOne.Recorder -c Release --no-build -- record --out "$RUNNER_TEMP/runs"
+          diff -r "$RUNNER_TEMP/runs" web/public/runs
+
+  web:
+    name: Interface unit tests and replay-mode E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx ng test --watch=false
+      - name: Build the static replay under a sub-path
+        run: npm run build:sub
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --trace off
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report
+          retention-days: 7
+
+  compose:
+    name: docker compose smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the full setup
+        run: docker compose up -d --build --wait --wait-timeout 300 postgres rabbitmq && docker compose up -d --build app
+      - name: Health, a live run and a real burst on PostgreSQL and RabbitMQ
+        run: |
+          for i in $(seq 1 60); do curl -fs http://localhost:8080/api/health && break; sleep 2; done
+          curl -fs http://localhost:8080/config.json | grep -q live
+          curl -fs -X POST http://localhost:8080/api/runs -H 'content-type: application/json' -d '{"level":4,"fault":"duplicate","speed":64}'
+          result=$(curl -fs -X POST http://localhost:8080/api/real/burst -H 'content-type: application/json' -d '{"level":4,"duplicates":true}')
+          echo "$result"
+          echo "$result" | grep -q '"store":"postgres"'
+          echo "$result" | grep -q '"transport":"rabbitmq"'
+          echo "$result" | grep -q '"oversell":0'
+      - if: failure()
+        run: docker compose logs
