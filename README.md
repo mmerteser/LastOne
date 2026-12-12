@@ -1,5 +1,8 @@
 # LastOne
 
+**Yayında:** [mmerteser.github.io/LastOne](https://mmerteser.github.io/LastOne/) (tekrar oynatma modu, sunucusuz).
+Canlı mod (sunucuda hesaplanan simülasyonlar, PostgreSQL ve RabbitMQ) için `docker compose up --build`.
+
 > **In English.** LastOne is a .NET lab that shows how overselling happens when one product is sold on three
 > marketplaces while its stock lives in a central ERP, and which patterns end it: stock events, central reservation
 > with optimistic concurrency, a transactional outbox and an idempotent (inbox) consumer. A deterministic simulation
@@ -173,7 +176,8 @@ npm ci
 npx ng build --base-href /lab/lastone/   # çıktı: web/dist/web/browser
 ```
 
-`dist/web/browser` klasörü herhangi bir statik sunucuya kopyalanır. Kayıtlar `public/runs/` içindedir; yeniden
+`dist/web/browser` klasörü herhangi bir statik sunucuya kopyalanır. GitHub Pages yayını `main`'e her push'ta
+`.github/workflows/pages.yml` ile `/LastOne/` alt yolunda yapılır. Kayıtlar `public/runs/` içindedir; yeniden
 üretmek için: `dotnet run --project tools/LastOne.Recorder -- record`.
 
 **Canlı, tam kurulum (PostgreSQL ve RabbitMQ):**
@@ -181,6 +185,9 @@ npx ng build --base-href /lab/lastone/   # çıktı: web/dist/web/browser
 ```bash
 docker compose up --build    # http://localhost:8080
 ```
+
+`docker-compose.yml`, CI ve testlerdeki kullanıcı adı ve şifreler (`lastone/lastone`, `guest/guest`) yalnız yerel
+geliştirme içindir; başka bir yerde kullanılmamalı.
 
 **Canlı, hafif kurulum (Docker'sız; SQLite ve bellek içi kuyruk, tek süreç):**
 
@@ -221,6 +228,10 @@ bir siparişte yok sayılıyordu ve mükerrer mesajın zararı görünmüyordu; 
 siparişe ayrılmış ürünü satılmış sayıyordu; telefonda sayfa 833 px'e taşıyordu; 100 paralel istek PostgreSQL'in
 bağlantı sınırını aştı. Hepsini bir test ya da ölçüm yakaladı. Arayüzün ilk Türkçesi de fazla çeviri kokuyordu
 ("kalıp", "katman", "taşıyıcı", "tohum"); sektörde kullanılan karşılıklarla yeniden yazıldı.
+
+## Lisans
+
+MIT. Ayrıntı: [LICENSE](LICENSE).
 
 ## Kararlar
 

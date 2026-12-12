@@ -37,6 +37,7 @@ jobs:
         ports: ["5672:5672"]
         options: >-
           --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    # Throwaway credentials for the service containers above; local development only.
     env:
       LASTONE_PG: "Host=localhost;Username=lastone;Password=lastone;Database=lastone"
       LASTONE_RABBITMQ: "amqp://lastone:lastone@localhost:5672/"

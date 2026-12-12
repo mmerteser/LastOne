@@ -206,3 +206,15 @@ Her kilometre taşında: tarih, ne yapıldı, ölçülen rakamlar, yapay zekân�
 - Belgelerde terimleri değiştirmek için yazdığım toplu değiştirme, kelimenin içinde geçen eşleşmeleri de değiştirdi:
   "koşul" "simülasyonl"e, "sürümleri" "versiyonlari"ye, "uygulama katmanı" (yazılım katmanı) "uygulama aşaması"na
   dönüştü. Değişen her dosya tek tek okunup elle düzeltildi; README baştan yazıldı.
+
+## 2026-12-12 · Herkese açık repo ve GitHub Pages
+
+- Mert'in kararı: repo herkese açılıyor, lisans MIT, statik arayüz GitHub Pages'ten yayınlanıyor
+  (https://mmerteser.github.io/LastOne/).
+- `LICENSE` (MIT), `.github/workflows/pages.yml` (`main`'e push ve elle tetikleme; Node 22, `npm ci`,
+  `/LastOne/` alt yoluna derleme, `config.json`'ın tekrar oynatma modunda olduğunun kontrolü, `upload-pages-artifact`
+  ve `deploy-pages`; aynı anda tek yayın). README'nin en üstünde yayın adresi ve canlı mod için `docker compose` notu.
+- Compose, CI ve testlerdeki kullanıcı adı ve şifrelerin yalnız yerel geliştirme için olduğu README'de, compose
+  dosyasında ve CI'da birer satırla belirtildi.
+- Playwright'in hedef alt yolu artık `BASE_PATH` ile seçiliyor. `/LastOne/` alt yolunda 18 E2E testinin hepsi yerelde
+  geçti; CI `/lab/lastone/` ile koşmaya devam ediyor.
