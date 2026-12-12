@@ -70,3 +70,42 @@ Her kilometre taşında: tarih, ne yapıldı, ölçülen rakamlar, yapay zekân�
 - Hızlandırdı: uç noktalar, hub ve testler tek seferde yazıldı.
 - Düzeltme gerekti: minimal API sorgu dizesindeki enum'u (`fault=brokerDown`) büyük-küçük harfe duyarlı bağlıyordu;
   test yakaladı, ayrıştırma elle yapıldı ve sayısal değerler (`fault=7`) de reddedildi.
+
+## 2026-12-12 · Kilometre taşı 3: arayüz
+
+**Ne yapıldı**
+
+- Angular 22 (bağımsız bileşenler, signals, zone'suz). Bütün metinler `src/app/i18n/texts.ts` içinde, tek bir
+  `Texts` nesnesinde; İngilizce bir nesne daha eklemekle gelir.
+- Servis düğümleri ve akan mesajlar (SVG; mesajlar Bézier eğrisi üzerinde `requestAnimationFrame` ile ilerliyor; dar
+  ekranda dikey yerleşim), büyük "fazla satış" sayacı, iptal / kaçan satış / gecikme sayaçları, katman anahtarları,
+  arıza düğmeleri, güvenlik stoğu anahtarı, olay akışı, katman başına "ne oldu" açıklaması (koşunun kendi
+  sayılarıyla), katman karşılaştırma tablosu (40 tohum ortalamasıyla), güvenlik stoğu çalışması.
+- Açılışta hazır koşu (katman 0, arızasız) son haliyle görünüyor: ilk saniyede "10 fazla satış".
+- Tekrar oynatma: kayıtlar `runs/` altından, base href'e göre göreli yükleniyor; canlı modda aynı arayüz SignalR'a
+  bağlanıyor (SignalR istemcisi yalnız canlı modda indirilen ayrı bir parça).
+- Erişilebilirlik: tek `h1`, doğal radyo düğmeleri ve anahtar, görünür odak, içeriğe geç bağlantısı, düğüm durumları
+  ekran okuyucu için ayrıca liste, koşu sonu `aria-live` ile duyuruluyor. `prefers-reduced-motion`'da akan noktalar
+  yerine "Adım adım özet", `prefers-reduced-transparency`'de düz zemin. Uyarı rengi koyu temada `#FF8A7A` (8,4:1),
+  açık temada `#B3261E` (6,2:1); uyarılar ayrıca metin ve ⚠ işaretiyle.
+- Tema: ilk açılışta sistem tercihi, seçim `localStorage`'da; `index.html`'deki satır içi betik temayı ilk boyamadan
+  önce koyuyor.
+
+**Ölçülenler**
+
+- İlk yük 182,6 kB (sıkıştırılmış tahmini 52,9 kB); SignalR parçası 55,8 kB (12,8 kB), yalnız canlı modda.
+  Statik derleme yazı tipleri ve 50 kayıtla birlikte toplam 1512 KiB.
+- Playwright: 16 E2E testi (8 senaryo × masaüstü ve telefon), `/lab/lastone/` alt yolunda sunulan statik derlemeye
+  karşı, 4,9 sn. Testler sayfadan başka bir adrese tek istek gitmediğini de denetliyor.
+- Vitest: 6 birim testi (oynatıcı ve durum indirgeyici).
+- Elle: masaüstü ve telefon boyutunda, açık ve koyu temada ekran görüntüsü alındı; canlı modda API'nin sunduğu arayüzle
+  tohum 7, katman 3, mesaj çoğalır koşusu sonuna kadar izlendi.
+
+**Yapay zekâ nerede hızlandırdı, nerede düzeltme gerekti**
+
+- Hızlandırdı: bileşenler, stiller ve testler ilk denemede derlendi; E2E testlerinin hepsi ilk koşuda geçti.
+- Düzeltme gerekti:
+  - Telefonda sayfa 833 px genişliğe taşıyordu: Angular bileşen kabukları satır içi öğe olduğu için grid içinde
+    daralamıyordu (`display: block; min-width: 0`).
+  - Katman düğmelerinin erişilebilir adı "2Merkezi rezervasyon" diye bitişikti; Playwright testi yazarken görüldü.
+  - Dar yerleşimde Merkez kutusunun son satırı kesiliyordu.
