@@ -6,6 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "build:sub": "ng build --base-href /lab/lastone/",
+    "build:pages": "ng build --base-href /LastOne/",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "e2e": "playwright test"

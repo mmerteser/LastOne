@@ -1,4 +1,6 @@
 # Full setup: the live interface at http://localhost:8080, PostgreSQL and RabbitMQ behind it.
+# The user names and passwords below (lastone/lastone) are for local development only; nothing here is exposed
+# beyond this machine except port 8080. Do not reuse them anywhere else.
 services:
   postgres:
     image: postgres:16-alpine
