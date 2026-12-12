@@ -487,3 +487,6 @@ web/dist/
 web/.angular/
 test-results/
 playwright-report/
+
+# Live-mode interface copied into the API for local runs
+src/LastOne.Api/wwwroot/

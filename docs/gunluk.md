@@ -141,3 +141,29 @@ Her kilometre taşında: tarih, ne yapıldı, ölçülen rakamlar, yapay zekân�
   - İlk taşıyıcı yayın ve tüketimde aynı bağlantıyı kullanıyordu; bir yayın hatası tüketicileri de kesecekti. Ayrıldı.
   - API test sunucuları aynı SQLite dosyasını paylaşıyordu; dosya adı örnek başına benzersiz yapıldı.
   - `RealBurst` hem tekil servis hem barındırılan servis olarak kayıtlı olduğu için iki kez dispose ediliyordu.
+
+## 2026-12-12 · Kilometre taşı 5: README ve bitiş
+
+**Ne yapıldı**
+
+- Türkçe README (en üstte İngilizce özet): sorun, katmanlar (her biri neyi çözer, neyi çözmez), 40 tohumluk ölçülmüş
+  karşılaştırma tablosu, güvenlik stoğu tablosu, gerçek altyapı ölçümü, iki Mermaid diyagramı, Playwright ile alınmış
+  dört ekran görüntüsü, çalıştırma yolları (statik, compose, Docker'sız canlı), "Nasıl yapıldı".
+- Canlı moddaki gerçek altyapı bölümünde ayar kimlikleri ("sqlite", "memory") cümle içinde ham görünüyordu; görünen
+  adlara çevrildi.
+
+**Ölçülenler**
+
+- CI ilk koşusunda üç iş de yeşil: .NET derleme, testler ve entegrasyon testleri (PostgreSQL ve RabbitMQ servis
+  konteynerleri, kayıtların yeniden üretilip birebir aynı çıkması dahil) 87 sn; arayüz birim testleri ve E2E 51 sn;
+  `docker compose` duman testi 83 sn.
+- Compose duman testinde konteynerlerdeki PostgreSQL ve RabbitMQ'ya gerçek koşu: 200 istek (her mesaj iki kez),
+  100 tekrar atlandı, 527 sürüm çakışması yeniden denendi, fazla satış 0, 3.987 ms.
+- Son durumda: 80 .NET testi, 6 Vitest, 16 Playwright testi; ilk yük 187,2 kB (sıkıştırılmış tahmini 53,9 kB).
+
+**Yapay zekâ nerede hızlandırdı, nerede düzeltme gerekti**
+
+- Hızlandırdı: `Dockerfile`, compose ve CI bu ortamda Docker olmadan yazıldı ve CI'da ilk denemede geçti.
+- Düzeltme gerekti: README'deki ilk taslak tek tohumun (42) sayılarını veriyordu; "mesaj çoğalır" altında katman 3'ün
+  kaçan satışı o tohumda 0, 40 tohum ortalamasında 1,2. Tablo, tek koşunun şansına bırakmamak için ortalamalarla
+  verildi.

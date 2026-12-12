@@ -113,6 +113,13 @@ const messageNames: Record<MessageKind, string> = {
   stockChanged: 'stok değişti',
 };
 
+const infraNames: Record<string, string> = {
+  sqlite: 'SQLite',
+  postgres: 'PostgreSQL',
+  memory: 'bellek-içi',
+  rabbitmq: 'RabbitMQ',
+};
+
 const mp = (e: TraceEvent) => (e.m ? mpNames[e.m] : '');
 const order = (e: TraceEvent) => `#${e.o}`;
 const msg = (e: TraceEvent) => (e.mk ? messageNames[e.mk] : 'mesaj');
@@ -325,8 +332,9 @@ export const tr: Texts = {
   real: {
     heading: 'Gerçek altyapıda aynı yük',
     lead: (store, transport) =>
-      `Simülasyon değil: 100 rezervasyon isteği aynı anda, gerçek iş parçacıklarıyla ${store} veritabanına ve ${transport} ` +
-      'taşıyıcısına gider. Kimin kazanacağını zamanlama belirler; değişmemesi gereken, fazla satışın sıfır kalmasıdır.',
+      'Simülasyon değil: 100 rezervasyon isteği aynı anda, gerçek iş parçacıklarıyla gider. ' +
+      `Veritabanı: ${infraNames[store] ?? store}, taşıyıcı: ${infraNames[transport] ?? transport}. ` +
+      'Kimin kazanacağını zamanlama belirler; değişmemesi gereken, fazla satışın sıfır kalmasıdır.',
     level: 'Katman',
     duplicates: 'Her mesajı iki kez gönder',
     run: '100 gerçek istek',
