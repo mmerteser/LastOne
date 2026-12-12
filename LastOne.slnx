@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LastOne.Api/LastOne.Api.csproj" />
+    <Project Path="src/LastOne.Application/LastOne.Application.csproj" />
+    <Project Path="src/LastOne.Domain/LastOne.Domain.csproj" />
+    <Project Path="src/LastOne.Infrastructure/LastOne.Infrastructure.csproj" />
+    <Project Path="src/LastOne.Simulation/LastOne.Simulation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LastOne.IntegrationTests/LastOne.IntegrationTests.csproj" />
+    <Project Path="tests/LastOne.Tests/LastOne.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/LastOne.Recorder/LastOne.Recorder.csproj" />
+  </Folder>
+</Solution>
