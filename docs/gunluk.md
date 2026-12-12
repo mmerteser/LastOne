@@ -109,3 +109,35 @@ Her kilometre taşında: tarih, ne yapıldı, ölçülen rakamlar, yapay zekân�
     daralamıyordu (`display: block; min-width: 0`).
   - Katman düğmelerinin erişilebilir adı "2Merkezi rezervasyon" diye bitişikti; Playwright testi yazarken görüldü.
   - Dar yerleşimde Merkez kutusunun son satırı kesiliyordu.
+
+## 2026-12-12 · Kilometre taşı 4: tam kurulum ve CI
+
+**Ne yapıldı**
+
+- `LastOne.Infrastructure`: `EfMerkezStore` (SQLite ve PostgreSQL; sürüm koşullu tek `UPDATE`, outbox ve inbox aynı
+  işlemde), `RabbitMqTransport` (kalıcı topic exchange, publisher confirms, elle onay). `InMemoryTransport`
+  uygulama katmanında.
+- API'de gerçek hat: `POST /merkez/orders` (webhook), outbox aktarıcı arka plan servisi, `POST /api/real/burst`;
+  arayüzde canlı modda "Gerçek altyapıda aynı yük" bölümü.
+- Entegrasyon testleri: depo sözleşmesi (SQLite, PostgreSQL), 100 gerçek eşzamanlı rezervasyon, aynı anda gelen
+  kopyalar, iki taşıyıcının yönlendirme ve yeniden teslim sözleşmesi, PostgreSQL outbox'ından RabbitMQ'ya uçtan uca
+  (önce ulaşılamayan aracıyla).
+- `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`. ADR 0008.
+
+**Ölçülenler**
+
+- .NET testleri: 80 (çekirdek 49, API 15, entegrasyon 16), PostgreSQL 16 ve RabbitMQ 3.12 ile hepsi yeşil, 12,8 sn.
+  Entegrasyon testleri art arda 3 kez koşuldu, üçü de yeşil.
+- Gerçek hat, PostgreSQL ve RabbitMQ (yerel, 4 çekirdek): 100 eşzamanlı rezervasyon 1.027 ms, 278 sürüm çakışması
+  yeniden denendi, fazla satış 0, 5 rezervasyon, 115 olay teslim edildi. Her mesaj iki kez: 200 istek, 100 tekrar
+  atlandı, 426 çakışma, fazla satış 0. API'nin çalışma kümesi bu dört koşudan sonra 206 MB.
+- Kaydedici iki ayrı derlemede (Debug ve Release) birebir aynı 50 kaydı üretti; CI bunu her PR'da denetliyor.
+
+**Yapay zekâ nerede hızlandırdı, nerede düzeltme gerekti**
+
+- Hızlandırdı: EF deposu, RabbitMQ taşıyıcısı ve entegrasyon testleri tek seferde derlendi.
+- Düzeltme gerekti:
+  - 100 paralel görev PostgreSQL'in bağlantı sınırını aştı ("too many clients"); havuz 30 bağlantıyla sınırlandı.
+  - İlk taşıyıcı yayın ve tüketimde aynı bağlantıyı kullanıyordu; bir yayın hatası tüketicileri de kesecekti. Ayrıldı.
+  - API test sunucuları aynı SQLite dosyasını paylaşıyordu; dosya adı örnek başına benzersiz yapıldı.
+  - `RealBurst` hem tekil servis hem barındırılan servis olarak kayıtlı olduğu için iki kez dispose ediliyordu.

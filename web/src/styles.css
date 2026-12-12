@@ -850,6 +850,28 @@ tr.current th {
   max-width: 80ch;
 }
 
+/* ---------- Real burst ---------- */
+.real-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.real-grid dt {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--mono-label);
+}
+
+.real-grid dd {
+  margin: 0;
+}
+
+.real-grid .alert dd {
+  color: var(--warn);
+}
+
 /* ---------- Narrow screens ---------- */
 @media (max-width: 960px) {
   .stage {

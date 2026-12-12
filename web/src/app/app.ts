@@ -3,6 +3,7 @@ import { ComparisonComponent } from './components/comparison';
 import { ControlsComponent } from './components/controls';
 import { CountersComponent } from './components/counters';
 import { EventLogComponent } from './components/event-log';
+import { RealBurstComponent } from './components/real-burst';
 import { SafetyStudyComponent } from './components/safety-study';
 import { StoryComponent } from './components/story';
 import { TopologyComponent } from './components/topology';
@@ -18,6 +19,7 @@ import { ThemeService } from './ui/theme.service';
     ControlsComponent,
     CountersComponent,
     EventLogComponent,
+    RealBurstComponent,
     SafetyStudyComponent,
     StoryComponent,
     TopologyComponent,

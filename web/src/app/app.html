@@ -28,6 +28,9 @@
   <app-story />
   <app-comparison />
   <app-safety-study />
+  @if (player.mode() === 'live') {
+    <app-real-burst />
+  }
   <section class="card about" aria-labelledby="about-heading">
     <h2 id="about-heading" class="card-title">{{ t.about.heading }}</h2>
     @for (p of t.about.paragraphs; track $index) {

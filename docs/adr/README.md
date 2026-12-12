@@ -9,3 +9,4 @@
 | [0005](0005-olculer.md) | Ölçülerin tanımı |
 | [0006](0006-guvenlik-stogu.md) | Güvenlik stoğu iki talep biçiminde ölçülür |
 | [0007](0007-canli-mod.md) | Canlı mod: önce hesapla, sonra ölçülü hızda oynat; aynı anda tek koşu |
+| [0008](0008-gercek-hat-ve-kurulum.md) | Gerçek hat (PostgreSQL, RabbitMQ), tam kurulum ve CI |

@@ -80,6 +80,22 @@ export interface Texts {
     units: string;
     takeaway: string;
   };
+  real: {
+    heading: string;
+    lead: (store: string, transport: string) => string;
+    level: string;
+    duplicates: string;
+    run: string;
+    running: string;
+    busy: string;
+    reserved: string;
+    confirmed: string;
+    conflicts: string;
+    skipped: string;
+    delivered: string;
+    elapsed: string;
+    note: string;
+  };
   about: { heading: string; paragraphs: string[]; docs: string };
   announce: (m: RunMetrics) => string;
   event: (e: TraceEvent) => string;
@@ -305,6 +321,24 @@ export const tr: Texts = {
     takeaway:
       'Ani yükte fazla satışı azaltır ama bitirmez. Yayılmış talepte fazla satışı bitirir ama birim rafta kalır. ' +
       'Rezervasyon, outbox ve inbox varken (katman 4) yalnız satış kaçırır.',
+  },
+  real: {
+    heading: 'Gerçek altyapıda aynı yük',
+    lead: (store, transport) =>
+      `Simülasyon değil: 100 rezervasyon isteği aynı anda, gerçek iş parçacıklarıyla ${store} veritabanına ve ${transport} ` +
+      'taşıyıcısına gider. Kimin kazanacağını zamanlama belirler; değişmemesi gereken, fazla satışın sıfır kalmasıdır.',
+    level: 'Katman',
+    duplicates: 'Her mesajı iki kez gönder',
+    run: '100 gerçek istek',
+    running: 'İstekler gidiyor…',
+    busy: 'Başka bir gerçek koşu sürüyor.',
+    reserved: 'veritabanında rezerve',
+    confirmed: 'onaylanan sipariş',
+    conflicts: 'yeniden denenen sürüm çakışması',
+    skipped: 'atlanan tekrar',
+    delivered: 'teslim edilen olay',
+    elapsed: 'süre (gerçek)',
+    note: 'Bu süre ve çakışma sayısı her koşuda değişir; sunucunun o anki yüküne bağlıdır.',
   },
   about: {
     heading: 'Bu sayfa nasıl çalışıyor?',
