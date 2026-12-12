@@ -16,7 +16,7 @@ const UNITS = [0, 1, 2];
       @if (index(); as index) {
         <p class="card-lead">{{ t.study.lead(index.seeds) }}</p>
         <div class="table-scroll" tabindex="0" role="region" aria-labelledby="study-heading">
-          <table>
+          <table class="stack-table">
             <thead>
               <tr>
                 <th scope="col">{{ t.study.load }}</th>
@@ -30,9 +30,9 @@ const UNITS = [0, 1, 2];
               @for (row of rows(); track row.key) {
                 <tr>
                   <th scope="row">{{ row.load === 'burst' ? t.study.burst : t.study.spread }}</th>
-                  <td><span class="mono">{{ row.level }}</span> {{ t.layers.names[row.level] }}</td>
+                  <td [attr.data-label]="t.comparison.layer"><span class="mono">{{ row.level }}</span> {{ t.layers.names[row.level] }}</td>
                   @for (cell of row.cells; track $index) {
-                    <td class="num">
+                    <td class="num" [attr.data-label]="t.study.units + ': ' + units[$index]">
                       <span class="pair" [class.warn-text]="cell.oversell > 0">{{ t.metrics.oversell }} {{ dec(cell.oversell) }}</span>
                       <span class="pair">{{ t.metrics.missed }} {{ dec(cell.missedSales) }}</span>
                     </td>

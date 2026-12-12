@@ -167,3 +167,15 @@ Her kilometre taşında: tarih, ne yapıldı, ölçülen rakamlar, yapay zekân�
 - Düzeltme gerekti: README'deki ilk taslak tek tohumun (42) sayılarını veriyordu; "mesaj çoğalır" altında katman 3'ün
   kaçan satışı o tohumda 0, 40 tohum ortalamasında 1,2. Tablo, tek koşunun şansına bırakmamak için ortalamalarla
   verildi.
+
+## 2026-12-12 · İnceleme sonrası: telefonda kart içi taşma
+
+- Orkestratörün isteği: sayfa düzeyindeki `scrollWidth` denetimi, kartın içinde gizlenen taşmayı yakalamıyordu.
+  Playwright'a öğe düzeyinde bir test eklendi: her kartın her görünür öğesi kartın sınırları içinde kalmalı ve
+  kaydırma ya da kırpma kabı içinde gizli taşma olmamalı.
+- Test ilk koşuda gerçekten kırmızıydı: telefonda karşılaştırma tablosu 358 px'lik kartın içinde 795 px genişlikteydi
+  (yatay kaydırmayla). Düzeltme: 640 px altında iki tablo da satır başına etiketli bir bloğa dönüşüyor; başlık satırı
+  ekran okuyucular için görünmez olarak kalıyor. Seçili satırın vurgu çizgisi dar düzende rakamın üstüne biniyordu;
+  o da düzeltildi.
+- Playwright: 18 test (9 senaryo × masaüstü ve telefon), hepsi yeşil. Telefon ekran görüntüsü karşılaştırma tablosunu
+  da gösterecek şekilde eklendi.

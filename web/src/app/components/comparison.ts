@@ -26,7 +26,7 @@ interface Row {
         </p>
       }
       <div class="table-scroll" tabindex="0" role="region" aria-labelledby="comparison-heading">
-        <table>
+        <table class="stack-table">
           <thead>
             <tr>
               <th scope="col">{{ t.comparison.layer }}</th>
@@ -50,17 +50,17 @@ interface Row {
                     <span class="sr-only">({{ t.comparison.current }})</span>
                   }
                 </th>
-                <td class="num" [class.warn-text]="row.metrics.oversell > 0">
+                <td class="num" [class.warn-text]="row.metrics.oversell > 0" [attr.data-label]="t.metrics.oversell">
                   {{ row.metrics.oversell }}@if (row.average) {<span class="avg"> ({{ dec(row.average.oversell) }})</span>}
                 </td>
-                <td class="num" [class.warn-text]="row.metrics.cancelled > 0">
+                <td class="num" [class.warn-text]="row.metrics.cancelled > 0" [attr.data-label]="t.metrics.cancelled">
                   {{ row.metrics.cancelled }}@if (row.average) {<span class="avg"> ({{ dec(row.average.cancelled) }})</span>}
                 </td>
-                <td class="num">
+                <td class="num" [attr.data-label]="t.metrics.missed">
                   {{ row.metrics.missedSales }}@if (row.average) {<span class="avg"> ({{ dec(row.average.missedSales) }})</span>}
                 </td>
-                <td class="num">{{ ms(row.metrics.averageLatencyMs) }}</td>
-                <td class="num">{{ ms(row.metrics.maxLatencyMs) }}</td>
+                <td class="num" [attr.data-label]="t.metrics.avgLatency">{{ ms(row.metrics.averageLatencyMs) }}</td>
+                <td class="num" [attr.data-label]="t.metrics.maxLatency">{{ ms(row.metrics.maxLatencyMs) }}</td>
               </tr>
             } @empty {
               <tr><td colspan="6">{{ t.comparison.loading }}</td></tr>

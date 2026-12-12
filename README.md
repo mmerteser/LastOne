@@ -95,9 +95,9 @@ Simülasyon değil: 100 rezervasyon isteği aynı anda, gerçek iş parçacıkla
 
 ## Ekran
 
-| İlk ekran (açık tema) | Telefon (koyu tema) |
-| --- | --- |
-| ![İlk ekran: hazır koşu, 10 fazla satış](docs/img/ilk-ekran-acik.png) | ![Telefon görünümü](docs/img/telefon-koyu.png) |
+| İlk ekran (açık tema) | Telefon (koyu tema) | Telefonda karşılaştırma |
+| --- | --- | --- |
+| ![İlk ekran: hazır koşu, 10 fazla satış](docs/img/ilk-ekran-acik.png) | ![Telefon görünümü](docs/img/telefon-koyu.png) | ![Telefonda katmanlar yan yana: her satır etiketli bir blok](docs/img/telefon-karsilastirma-koyu.png) |
 
 ![Katmanlar yan yana tablosu](docs/img/karsilastirma-acik.png)
 
@@ -206,7 +206,7 @@ adımın ölçümleri ve ajanın nerede hızlandırıp nerede düzeltme gerektir
 | --- | --- |
 | Çekirdek | 47 test, 1,7 sn; 50 kayıt toplam 804 KiB; kaydedici bütün tabloları (2.770 koşu) 3,7 sn'de üretiyor, derleme denetimi dahil |
 | Canlı API | Canlı akış, `ScenarioRunner` çıktısıyla olay olay aynı (testle); bellek boşta 70,6 MB, 40 koşudan sonra 91 MB |
-| Arayüz | İlk yük 53,9 kB sıkıştırılmış; statik derleme yazı tipleri ve 50 kayıtla 1,5 MB; 16 Playwright testi, 6 birim testi |
+| Arayüz | İlk yük 53,9 kB sıkıştırılmış; statik derleme yazı tipleri ve 50 kayıtla 1,5 MB; 18 Playwright testi, 6 birim testi |
 | Tam kurulum | 80 .NET testi PostgreSQL 16 ve RabbitMQ 3.12 ile yeşil (12,8 sn); gerçek 100 eşzamanlı istek 1,0 sn, fazla satış 0 |
 
 Ajanın düzeltme gerektirdiği yerlerden örnekler: ilk modelde satıcının "karşılayamam" kararı daha önce kaydedilmiş bir

@@ -113,3 +113,42 @@ test('every recording in the index loads and ends with its recorded metrics', as
   await page.goto('./');
   await expect(page.getByRole('table').first().getByRole('row')).toHaveCount(6);
 });
+
+test('no element overflows its card, tables included', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('oversell')).toHaveText('10');
+  await expect(page.locator('app-comparison tbody tr')).toHaveCount(5);
+  await expect(page.locator('app-safety-study tbody tr')).toHaveCount(6);
+
+  const problems = await page.evaluate(() => {
+    const found: string[] = [];
+    const describe = (el: Element) =>
+      `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : ''}: ${(el.textContent ?? '').trim().slice(0, 40)}`;
+    // Visually hidden for screen readers (1 px, clipped): not part of the layout.
+    const hidden = (el: Element | null): boolean => {
+      for (; el; el = el.parentElement) {
+        const r = el.getBoundingClientRect();
+        if (el.classList.contains('sr-only') || (r.width <= 1 && r.height <= 1)) return true;
+      }
+      return false;
+    };
+    for (const card of Array.from(document.querySelectorAll('.card'))) {
+      const box = card.getBoundingClientRect();
+      for (const el of Array.from(card.querySelectorAll('*'))) {
+        if (hidden(el) || (el.closest('svg') !== null && el.tagName.toLowerCase() !== 'svg')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        if (r.left < box.left - 0.5 || r.right > box.right + 0.5) {
+          found.push(`sticks out of its card: ${describe(el)}`);
+        }
+        // Content hidden inside a scroll or clip container is overflow too, even if the page does not scroll.
+        if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible') {
+          found.push(`overflows inside: ${describe(el)} (${el.scrollWidth} > ${el.clientWidth})`);
+        }
+      }
+    }
+    return found;
+  });
+
+  expect(problems).toEqual([]);
+});
